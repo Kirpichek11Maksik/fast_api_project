@@ -1,4 +1,4 @@
-import redis
+from redis import asyncio as redis
 from setting import Settings
 
 settings = Settings()

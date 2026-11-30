@@ -6,6 +6,10 @@ class UserNotFound(AppException):
     status_code = 404
     detail = "User not found"
 
+class UserNotNew(AppException):
+    status_code = 401
+    detail = "Такой юзер существует"
+
 class UserNotCorrectPassword(AppException):
     status_code = 401
     detail = "Неправильный логин или пароль"
@@ -22,3 +26,7 @@ class TokenHasExpired(AppException):
 class DeviceNotFound(AppException):
     status_code = 404
     detail = "Девайс не найден"
+
+class SupplyNotFound(AppException):
+    status_code = 404
+    detail = "Поставка не найдена"

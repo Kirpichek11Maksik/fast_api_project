@@ -1,8 +1,6 @@
 import datetime as dt
 import os
-
 import jwt
-
 from schema.user import UserLoginSchema
 from service.user_service import UserService
 from excepction import UserNotFound, UserNotCorrectPassword
@@ -14,8 +12,8 @@ class AuthService:
     def __init__(self, user_service: UserService):
         self.user_service = user_service
 
-    def login(self, username: str, password: str) -> UserLoginSchema:
-        user = self.user_service.get_user_by_username(username)
+    async def login(self, username: str, password: str) -> UserLoginSchema:
+        user = await self.user_service.get_user_by_username(username)
         if not user:
             raise UserNotFound
         if user.password != password:
@@ -25,8 +23,8 @@ class AuthService:
             access_token=self.generate_access_token(user.id),
         )
 
-    def register(self, username: str, password: str) -> UserLoginSchema:
-        user = self.user_service.create_user(username, password)
+    async def register(self, username: str, password: str) -> UserLoginSchema:
+        user = await self.user_service.create_user(username, password)
         return UserLoginSchema(
             user_id=user.id,
             access_token=self.generate_access_token(user.id),

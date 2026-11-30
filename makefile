@@ -1,7 +1,7 @@
 .PHONY: run migrate-create upgrade
 
 run:
-	python -m uvicorn main:app --reload
+	docker compose up -d --build app
 
 migrate-create:
 	python -m alembic revision --autogenerate -m "$(MIGRATION)"
