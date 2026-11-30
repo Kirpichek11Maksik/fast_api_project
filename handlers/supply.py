@@ -11,25 +11,29 @@ router = APIRouter(prefix="/supply", tags=["supply"])
 
 @router.get("/supplies")
 async def get_supplies(supply_serv: Annotated[SupplyService, Depends(get_supplies_service)]):
-    return supply_serv.get_supplies()
+    return await supply_serv.get_supplies()
 
 @router.get("/{supply_id}")
 async def get_supply(supply_id: int, supply_repo: Annotated[SupplyService, Depends(get_supplies_service)]):
-    return supply_repo.get_supply(supply_id)
+    supply = await supply_repo.get_supply(supply_id)
+    if supply is None:
+        raise HTTPException(status_code=404, detail="Поставка не найдена")
+    return supply
 
 @router.post("/create_supply", response_model=CreateSupplySchema)
 async def create_supply(
     supply: CreateSupplySchema,
     supply_serv: Annotated[SupplyService, Depends(get_supplies_service)],
-    user_id: int = Depends(get_request_user_id)
-    ):
+    user_id: int = Depends(get_request_user_id),
+):
     zxc = Supply(**supply.model_dump())
-    return supply_serv.create_supply(zxc)
+    return await supply_serv.create_supply(zxc)
 
 @router.delete("/delete_supply/{supply_id}")
-async def drop_supply(supply_id: int, supply_serv: Annotated[SupplyService, Depends(get_supplies_service)],
-                      user_id: int = Depends(get_request_user_id)
-                      ):
-    if not supply_serv.delete_supply(supply_id):
-        raise HTTPException(status_code=404, detail="id такой поставки не существует")
+async def drop_supply(
+    supply_id: int,
+    supply_serv: Annotated[SupplyService, Depends(get_supplies_service)],
+    user_id: int = Depends(get_request_user_id),
+):
+    await supply_serv.delete_supply(supply_id)
     return {"msg": "Удаление успешно"}

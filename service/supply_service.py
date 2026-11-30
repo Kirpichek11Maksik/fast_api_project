@@ -1,30 +1,31 @@
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from models import Devices, Supply
 from schema.supply_models import Supply as SupplySchema
+from excepction import SupplyNotFound
 from service.cache_service import CacheServiceSupply
 
 
 
 class SupplyService:
-    def __init__(self, session: Session, supply_cache: CacheServiceSupply):
+    def __init__(self, session: AsyncSession, supply_cache: CacheServiceSupply):
         self.session = session
         self.supply_cache = supply_cache
 
-    def get_supplies(self) -> list[SupplySchema]:
-        cached = self.supply_cache.get_supplies()
+    async def get_supplies(self) -> list[SupplySchema]:
+        cached = await self.supply_cache.get_supplies()
         if cached is not None:
             return cached
-        supplies = self.session.scalars(select(Supply)).all()
+        supplies = (await self.session.scalars(select(Supply))).all()
         result = [SupplySchema.model_validate(s) for s in supplies]
-        self.supply_cache.set_supplies(result)
+        await self.supply_cache.set_supplies(result)
         return result
 
-    def get_supply(self, supply_id: int):
-        supply = self.session.get(Supply, supply_id)
+    async def get_supply(self, supply_id: int):
+        supply = await self.session.get(Supply, supply_id)
         if supply is None:
             return None
-        registered = self.session.scalar(
+        registered = await self.session.scalar(
             select(func.count()).select_from(Devices).where(Devices.supply_id == supply_id)
         )
         return {
@@ -35,15 +36,17 @@ class SupplyService:
             "remaining": supply.quantity - registered,
         }
 
-    def create_supply(self, supply: Supply) -> Supply:
+    async def create_supply(self, supply: Supply) -> Supply:
         self.session.add(supply)
-        self.session.commit()
-        self.session.refresh(supply)
+        await self.session.commit()
+        await self.session.refresh(supply)
+        await self.supply_cache.invalidate()
         return supply
 
-    def delete_supply(self, supply_id: int) -> bool:
-        result = self.session.execute(delete(Supply).where(Supply.id == supply_id))
-        if supply_id is None:
-            ValueError(status_code=404, detail= "Поставки с таким id не найдено")
-        self.session.commit()
+    async def delete_supply(self, supply_id: int) -> bool:
+        result = await self.session.execute(delete(Supply).where(Supply.id == supply_id))
+        if result == 0:
+            raise SupplyNotFound
+        await self.session.commit()
+        await self.supply_cache.invalidate()
         return result.rowcount > 0

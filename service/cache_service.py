@@ -1,7 +1,7 @@
 import json
 from schema.device_models import DeviceSchema
 from schema.supply_models import Supply as SupplySchema
-from redis import Redis
+from redis.asyncio import Redis
 from pydantic import TypeAdapter
 
 class CacheServiceSupply:
@@ -12,17 +12,17 @@ class CacheServiceSupply:
         self.redis = redis
         self._adapter = TypeAdapter(list[SupplySchema])
 
-    def get_supplies(self) -> list[SupplySchema] | None:
-        raw = self.redis.get(self.KEY)
+    async def get_supplies(self) -> list[SupplySchema] | None:
+        raw = await self.redis.get(self.KEY)
         if raw is None:
             return None
         return self._adapter.validate_json(raw)
 
-    def set_supplies(self, supplies: list[SupplySchema]) -> None:
-        self.redis.set(self.KEY, self._adapter.dump_json(supplies), ex=self.TTL)
+    async def set_supplies(self, supplies: list[SupplySchema]) -> None:
+        await self.redis.set(self.KEY, self._adapter.dump_json(supplies), ex=self.TTL)
 
-    def invalidate(self) -> None:
-        self.redis.delete(self.KEY)
+    async def invalidate(self) -> None:
+        await self.redis.delete(self.KEY)
 
 class CacheServiceDevice:
     KEY = "devices"
@@ -32,14 +32,14 @@ class CacheServiceDevice:
         self.redis = redis
         self._adapter = TypeAdapter(list[DeviceSchema])
 
-    def get_devices(self) -> list[DeviceSchema] | None:
-        raw = self.redis.get(self.KEY)
+    async def get_devices(self) -> list[DeviceSchema] | None:
+        raw = await self.redis.get(self.KEY)
         if raw is None:
             return None
         return self._adapter.validate_json(raw)
 
-    def set_devices(self, devices: list[DeviceSchema]) -> None:
-        self.redis.set(self.KEY, self._adapter.dump_json(devices), ex=self.TTL)
+    async def set_devices(self, devices: list[DeviceSchema]) -> None:
+        await self.redis.set(self.KEY, self._adapter.dump_json(devices), ex=self.TTL)
 
-    def invalidate(self) -> None:
-        self.redis.delete(self.KEY)
+    async def invalidate(self) -> None:
+        await self.redis.delete(self.KEY)
