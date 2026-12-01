@@ -6,6 +6,7 @@ from schema.device_models import DeviceSchema, DeviceCreateSchema
 from depency import get_device_service, get_request_user_id
 from service.device_service import DeviceService
 
+
 router = APIRouter(prefix="/devices", tags=["devices"])
 
 

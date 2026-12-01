@@ -4,8 +4,7 @@ from sqlalchemy import delete
 from models import Supply
 from service.supply_service import SupplyService
 from schema.supply_models import CreateSupplySchema
-from depency import get_supplies_service, get_cache_service, get_supplies_service, get_request_user_id
-
+from depency import get_supplies_service, get_cache_service, get_request_user_id
 
 router = APIRouter(prefix="/supply", tags=["supply"])
 

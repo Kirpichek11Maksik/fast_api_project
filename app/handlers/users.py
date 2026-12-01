@@ -1,8 +1,5 @@
 from typing import Annotated
-from depency import get_user_service
-from excepction import UserNotCorrectPassword, UserNotFound
-from service.user_service import UserService
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from schema.user import UserCreateSchema, UserLoginSchema
 from service.auth_service import AuthService
 from depency import get_auth_service, get_request_user_id
