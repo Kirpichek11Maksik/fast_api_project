@@ -4,6 +4,9 @@ from enum import Enum
 from pydantic import BaseModel, Field, model_validator
 
 
+
+
+
 class DeviceType(str, Enum):
     TERMINAL = "terminal"
     ROUTER = "router"
@@ -13,6 +16,7 @@ class DeviceType(str, Enum):
 class Brand(str, Enum):
     HIKVISION = "Hikvision"
     MIKROTIK = "MikroTik"
+    RUIJIE = "Ruijie"
     DAHUA = "Dahua"
     MAXIM = "Maxim"
 
@@ -29,11 +33,15 @@ class Supply(BaseModel):
     class Config:
         from_attributes = True
 
-    @model_validator(mode="after")
-    def validate_bracket(self) -> "Supply":
-        if self.device_type == DeviceType.BRACKET and self.brand != Brand.MAXIM:
-            raise ValueError("Бренд кронштейнов только Maxim")
-        return self
+ALLOWED_BRANDS = {
+    DeviceType.TERMINAL: {Brand.DAHUA, Brand.HIKVISION},
+    DeviceType.ROUTER: {Brand.MIKROTIK, Brand.RUIJIE},
+    DeviceType.BRACKET: {Brand.MAXIM},
+}
+def check_type_brand(device_type, brand):
+    if brand not in ALLOWED_BRANDS[device_type]:
+        raise ValueError(f"Бренд {brand.value} не подходит для {device_type.value}")
+
 
 class CreateSupplySchema(BaseModel):
     quantity: int
@@ -42,3 +50,8 @@ class CreateSupplySchema(BaseModel):
     unit_price: Decimal
     supplier: str
     data_supply: date
+
+    @model_validator(mode="after")
+    def validate_type_brand(self):
+        check_type_brand(self.device_type, self.brand)
+        return self

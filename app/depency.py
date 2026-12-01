@@ -2,8 +2,8 @@ from fastapi import Depends, HTTPException, Request, Security, security, status
 import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from cache import get_redis_connection
-from database.accessor import SessionLocal
+from infrastructure.cache import get_redis_connection
+from infrastructure.database.accessor import SessionLocal
 from service.cache_service import CacheServiceSupply, CacheServiceDevice
 from service.device_service import DeviceService
 from service.supply_service import SupplyService

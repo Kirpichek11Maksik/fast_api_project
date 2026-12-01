@@ -4,8 +4,8 @@ from logging.config import fileConfig
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
-from models import *
-from setting import Settings
+from fast_api_project.app.models import *
+from fast_api_project.app.setting import Settings
 
 config = context.config
 
