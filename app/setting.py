@@ -16,10 +16,6 @@ class Settings(BaseSettings):
     YANDEX_CLIENT_SECRET: str = 'f6d2768b71be415ea012630174e535d7'
     YANDEX_REDIRECT_URI: str = 'http://localhost:8000/auth/yandex'
     YANDEX_TOKEN_URL: str = 'https://oauth.yandex.com/token'
-    from_email: str = "zxcabaudna@gmail.com"
-    SMTP_HOST: str = "smtp.gmail.com"
-    SMTP_PORT: int = 565
-    SMTP_PASSWORD: str = "ndlsqhzvoxlpwjnl"
 
     @property
     def db_url(self):
