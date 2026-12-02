@@ -14,4 +14,4 @@ async def create_user(
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
     user_id: int = Depends(get_request_user_id)
 ):
-    return await auth_service.register(body.username, body.password)
+    return await auth_service.register(body.username, body.password, body.email)

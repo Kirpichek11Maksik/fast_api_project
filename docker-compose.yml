@@ -1,11 +1,10 @@
 services:
-
   db:
     image: postgres:16
     restart: always
     shm_size: 128mb
     ports:
-      - '5433:5432'
+      - "5433:5432"
     environment:
       POSTGRES_PASSWORD: password
       POSTGRES_USER: postgres
@@ -17,28 +16,47 @@ services:
     image: adminer
     restart: always
     ports:
-      - '8080:8080'
+      - "8080:8080"
 
   cache:
     image: redis:7.2.4-alpine
     restart: always
     ports:
-      - '6379:6379'
+      - "6379:6379"
 
-  app:
+  worker:
     build: .
     restart: always
-    ports:
-      - '8000:8000'
+    command: celery -A worker.celery worker --loglevel=info
+    env_file:
+      - .local.env
     environment:
       ENVIRONMENT: docker
       DB_HOST: db
       DB_PORT: "5432"
       CACHE_HOST: cache
       CACHE_PORT: "6379"
+      CELERY_REDIS_URL: redis://cache:6379/0
     depends_on:
       - db
       - cache
 
+  app:
+    build: .
+    restart: always
+    ports:
+      - "8000:8000"
+    env_file:
+      - .local.env
+    environment:
+      ENVIRONMENT: docker
+      DB_HOST: db
+      DB_PORT: "5432"
+      CACHE_HOST: cache
+      CACHE_PORT: "6379"
+      CELERY_REDIS_URL: redis://cache:6379/0
+    depends_on:
+      - db
+      - cache
 volumes:
   pgdata:
