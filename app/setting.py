@@ -12,8 +12,12 @@ class Settings(BaseSettings):
     CACHE_PORT: int = 6379
     CACHE_DB: int = 0
     CELERY_REDIS_URL: str = "redis://cache:6379/0"
-    YANDEX_CLIENT_ID: str = '5c68f6bff1c647d79207aea2a269fcf5'
-    YANDEX_CLIENT_SECRET: str = 'f6d2768b71be415ea012630174e535d7'
+    YANDEX_CLIENT_ID: str = ''
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 465
+    SMTP_PASSWORD: str = ""
+    FROM_EMAIL: str = ""
+    YANDEX_CLIENT_SECRET: str = ''
     YANDEX_REDIRECT_URI: str = 'http://localhost:8000/auth/yandex'
     YANDEX_TOKEN_URL: str = 'https://oauth.yandex.com/token'
 

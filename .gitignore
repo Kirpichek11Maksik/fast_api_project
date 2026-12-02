@@ -4,4 +4,5 @@ __pycache__/
 fast_api_project/
 .env
 *.db
+.local.env
 *.sqlite3

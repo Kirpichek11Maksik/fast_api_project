@@ -7,7 +7,7 @@ from worker.celery import send_email_task
 
 class MailClient:
     def __init__(self, settings: Settings):
-        self.from_email = settings.from_email
+        self.from_email = settings.FROM_EMAIL
         self.smtp_host = settings.SMTP_HOST
         self.smtp_port = settings.SMTP_PORT
         self.smtp_password = settings.SMTP_PASSWORD
