@@ -1,16 +1,25 @@
 import datetime as dt
 import os
+import secrets
 import jwt
+
+from client.mail import MailClient
+from client.yandex import YandexClient
+from excepction import UserNotCorrectPassword, UserNotFound, YandexEmailMissing
 from schema.user import UserLoginSchema
 from service.user_service import UserService
-from excepction import UserNotFound, UserNotCorrectPassword
+from setting import Settings
 
+settings = Settings()
 SECRET_KEY = os.getenv("SECRET_KEY", "dev_secret_change_me")
 
 
 class AuthService:
     def __init__(self, user_service: UserService):
         self.user_service = user_service
+        self.settings = settings
+        self.yandex_client = YandexClient()
+        self.mail_client = MailClient(settings=self.settings)
 
     async def login(self, username: str, password: str) -> UserLoginSchema:
         user = await self.user_service.get_user_by_username(username)
@@ -23,12 +32,38 @@ class AuthService:
             access_token=self.generate_access_token(user.id),
         )
 
-    async def register(self, username: str, password: str) -> UserLoginSchema:
-        user = await self.user_service.create_user(username, password)
+    async def register(self, username: str, password: str, email: str) -> UserLoginSchema:
+        user = await self.user_service.create_user(username, password, email)
         return UserLoginSchema(
             user_id=user.id,
             access_token=self.generate_access_token(user.id),
         )
+
+    def get_user_by_email(self, email: str):
+        return self.user_service.get_user_by_email(email=email)
+
+    async def yandex_auth(self, code: str):
+        user_data = self.yandex_client.get_user_info(code)
+
+        if not user_data.default_email:
+            raise YandexEmailMissing
+
+        if user := await self.user_service.get_user_by_email(email=user_data.default_email):
+            access_token = self.generate_access_token(user_id=user.id)
+            return UserLoginSchema(user_id=user.id, access_token=access_token)
+
+        created_user = await self.user_service.yandex_create_user(
+            yandex_access_token=user_data.access_token,
+            username=user_data.login,
+            password=secrets.token_urlsafe(16),
+            email=user_data.default_email,
+        )
+        access_token = self.generate_access_token(user_id=created_user.id)
+        self.mail_client.send_welcome_email(to=user_data.default_email)
+        return UserLoginSchema(user_id=created_user.id, access_token=access_token)
+
+    def get_yandex_redirect_url(self) -> str:
+        return self.settings.yandex_redirect_url
 
     @staticmethod
     def generate_access_token(user_id: int) -> str:

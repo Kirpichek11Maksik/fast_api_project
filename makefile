@@ -4,7 +4,12 @@ run:
 	docker compose up -d --build app
 
 valid:
-	docker compose ps
+	docker compose 
+	
+er:
+	docker compose logs -f app
+
+	
 migrate-create:
 	python -m alembic revision --autogenerate -m "$(MIGRATION)"
 

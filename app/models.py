@@ -42,4 +42,6 @@ class UserProfile(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(nullable=False, unique=True)
-    password: Mapped[str] = mapped_column(nullable=False)
+    password: Mapped[str] = mapped_column(nullable=True)
+    email: Mapped[str] = mapped_column(nullable=False, unique=True)
+    yandex_access_token: Mapped[str] = mapped_column(nullable=True, unique=True)
