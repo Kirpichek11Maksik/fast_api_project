@@ -2,6 +2,8 @@ import datetime as dt
 import os
 import secrets
 import jwt
+from pathlib import Path
+from dotenv import load_dotenv
 
 from client.mail import MailClient
 from client.yandex import YandexClient
@@ -11,15 +13,18 @@ from service.user_service import UserService
 from setting import Settings
 
 settings = Settings()
-SECRET_KEY = os.getenv("SECRET_KEY", "dev_secret_change_me")
+load_dotenv(Path(__file__).resolve().parent.parent.parent / ".local.env")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY environment variable is required")
 
 
 class AuthService:
-    def __init__(self, user_service: UserService):
+    def __init__(self, user_service: UserService, mail_client: MailClient):
         self.user_service = user_service
         self.settings = settings
         self.yandex_client = YandexClient()
-        self.mail_client = MailClient(settings=self.settings)
+        self.mail_client = mail_client
 
     async def login(self, username: str, password: str) -> UserLoginSchema:
         user = await self.user_service.get_user_by_username(username)
@@ -59,7 +64,7 @@ class AuthService:
             email=user_data.default_email,
         )
         access_token = self.generate_access_token(user_id=created_user.id)
-        self.mail_client.send_welcome_email(to=user_data.default_email)
+        await self.mail_client.send_welcome_email(to=user_data.default_email)
         return UserLoginSchema(user_id=created_user.id, access_token=access_token)
 
     def get_yandex_redirect_url(self) -> str:

@@ -4,6 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from infrastructure.cache import get_redis_connection
 from infrastructure.database.accessor import SessionLocal
+from client.mail import MailClient
+from setting import Settings
 from service.cache_service import CacheServiceSupply, CacheServiceDevice
 from service.device_service import DeviceService
 from service.supply_service import SupplyService
@@ -15,6 +17,8 @@ async def get_db():
     async with SessionLocal() as session:
         yield session
 
+async def get_email_client():
+    return MailClient(settings = Settings())
 
 async def get_cache_service() -> CacheServiceSupply:
     return CacheServiceSupply(get_redis_connection())
@@ -39,8 +43,9 @@ async def get_user_service(session: AsyncSession = Depends(get_db)) -> UserServi
 
 async def get_auth_service(
     user_service: UserService = Depends(get_user_service),
+    mail_client: MailClient = Depends(get_email_client)
 ) -> AuthService:
-    return AuthService(user_service)
+    return AuthService(user_service, mail_client)
 
 reusable_oauth2 = security.HTTPBearer()
 

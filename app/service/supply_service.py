@@ -45,8 +45,9 @@ class SupplyService:
 
     async def delete_supply(self, supply_id: int) -> bool:
         result = await self.session.execute(delete(Supply).where(Supply.id == supply_id))
-        if result == 0:
+        if result.rowcount == 0:
+            await self.session.rollback()
             raise SupplyNotFound
         await self.session.commit()
         await self.supply_cache.invalidate()
-        return result.rowcount > 0
+        return True

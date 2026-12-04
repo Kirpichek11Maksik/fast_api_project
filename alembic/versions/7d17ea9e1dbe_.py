@@ -1,8 +1,8 @@
-"""init
+"""
 
-Revision ID: 188ceacd6d7b
+Revision ID: 7d17ea9e1dbe
 Revises: 
-Create Date: 2026-11-30 16:59:00.838527
+Create Date: 2026-12-04 12:54:24.849390
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '188ceacd6d7b'
+revision: str = '7d17ea9e1dbe'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -24,9 +24,13 @@ def upgrade() -> None:
     op.create_table('UserProfile',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('username', sa.String(), nullable=False),
-    sa.Column('password', sa.String(), nullable=False),
+    sa.Column('password', sa.String(), nullable=True),
+    sa.Column('email', sa.String(), nullable=False),
+    sa.Column('yandex_access_token', sa.String(), nullable=True),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('username')
+    sa.UniqueConstraint('email'),
+    sa.UniqueConstraint('username'),
+    sa.UniqueConstraint('yandex_access_token')
     )
     op.create_table('supplies',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -43,15 +47,16 @@ def upgrade() -> None:
     sa.Column('device_type', sa.String(), nullable=False),
     sa.Column('brand', sa.String(), nullable=False),
     sa.Column('location', sa.String(), nullable=False),
-    sa.Column('ip', sa.String(), nullable=False),
-    sa.Column('ser_number', sa.String(), nullable=False),
-    sa.Column('capacity_device', sa.JSON(), nullable=False),
+    sa.Column('ip', sa.String(), nullable=True),
+    sa.Column('model', sa.String(), nullable=False),
+    sa.Column('capacity_device', sa.JSON(), nullable=True),
     sa.Column('supply_id', sa.Integer(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=False),
     sa.ForeignKeyConstraint(['supply_id'], ['supplies.id'], ),
     sa.ForeignKeyConstraint(['user_id'], ['UserProfile.id'], ),
     sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('ser_number')
+    sa.UniqueConstraint('ip'),
+    sa.UniqueConstraint('model')
     )
     # ### end Alembic commands ###
 

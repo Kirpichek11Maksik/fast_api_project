@@ -3,6 +3,11 @@ __pycache__/
 .venv/
 fast_api_project/
 .env
+*.env
+.*.env
+!.env.example
 *.db
 .local.env
 *.sqlite3
+*.pem
+*.key

@@ -18,9 +18,9 @@ async def get_devices(device_repo: Annotated[DeviceService, Depends(get_device_s
     return devices
 
 
-@router.get("/get_device/{ser_num}", response_model=DeviceSchema)
-async def get_device(ser_num: str, device_repo: Annotated[DeviceService, Depends(get_device_service)]):
-    device = await device_repo.get_device(ser_num)
+@router.get("/get_device/{model}", response_model=DeviceSchema)
+async def get_device(model: str, device_repo: Annotated[DeviceService, Depends(get_device_service)]):
+    device = await device_repo.get_device(model)
     if device is None:
         raise HTTPException(status_code=404, detail="Девайс не найден")
     return device
@@ -40,20 +40,20 @@ async def create_device(
 
 @router.patch("/rename_local_device", response_model=DeviceSchema)
 async def local_rename(
-    ser_number: str,
+    model: str,
     location: str,
     device_service: Annotated[DeviceService, Depends(get_device_service)],
     user_id: int = Depends(get_request_user_id)
 ):
-    return await device_service.location_device_rename(ser_number, location)
+    return await device_service.location_device_rename(model, location)
 
 
-@router.delete("/delete_device/{ser_number}")
-async def drop_device(ser_number: str, device_repo: Annotated[DeviceService, Depends(get_device_service)],
+@router.delete("/delete_device/{model}")
+async def drop_device(model: str, device_repo: Annotated[DeviceService, Depends(get_device_service)],
                       user_id: int = Depends(get_request_user_id)
                       ):
-    if not device_repo.delete_device(ser_number):
+    if not device_repo.delete_device(model):
         raise HTTPException(status_code=404, detail="Устройство с таким серийным номером не найдено")
     else:
-        await device_repo.delete_device(ser_number)
+        await device_repo.delete_device(model)
     return {"msg": "Удаление успешно"}

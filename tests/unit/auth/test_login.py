@@ -12,7 +12,8 @@ from service.user_service import UserService
 def make_service(user):
     user_service = MagicMock(spec=UserService)
     user_service.get_user_by_username = AsyncMock(return_value=user)
-    return AuthService(user_service)
+    mail_client = MagicMock()
+    return AuthService(user_service, mail_client)
 
 
 def test_login_user_not_found():
