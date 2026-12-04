@@ -11,14 +11,14 @@ class Settings(BaseSettings):
     CACHE_HOST: str = '127.0.0.1'
     CACHE_PORT: int = 6379
     CACHE_DB: int = 0
-    CELERY_REDIS_URL: str = "redis://cache:6379/0"
-    YANDEX_CLIENT_ID: str = ''
+    AMQP_URL: str = "amqp://guest:guest@rabbitmq:5672//"
+    YANDEX_CLIENT_ID: str = ""
     SMTP_HOST: str = ""
     SMTP_PORT: int = 465
     SMTP_PASSWORD: str = ""
     FROM_EMAIL: str = ""
     YANDEX_CLIENT_SECRET: str = ''
-    YANDEX_REDIRECT_URI: str = 'http://localhost:8000/auth/yandex'
+    YANDEX_REDIRECT_URI: str = "http://localhost:8000/auth/yandex"
     YANDEX_TOKEN_URL: str = 'https://oauth.yandex.com/token'
 
     @property

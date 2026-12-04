@@ -24,39 +24,35 @@ services:
     ports:
       - "6379:6379"
 
-  worker:
-    build: .
-    restart: always
-    command: celery -A worker.celery worker --loglevel=info
-    env_file:
-      - .local.env
-    environment:
-      ENVIRONMENT: docker
-      DB_HOST: db
-      DB_PORT: "5432"
-      CACHE_HOST: cache
-      CACHE_PORT: "6379"
-      CELERY_REDIS_URL: redis://cache:6379/0
-    depends_on:
-      - db
-      - cache
-
   app:
     build: .
     restart: always
     ports:
       - "8000:8000"
+    volumes:
+      - .:/code
     env_file:
       - .local.env
     environment:
       ENVIRONMENT: docker
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-unknown}
       DB_HOST: db
       DB_PORT: "5432"
       CACHE_HOST: cache
       CACHE_PORT: "6379"
       CELERY_REDIS_URL: redis://cache:6379/0
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672/
     depends_on:
       - db
       - cache
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    
+
 volumes:
   pgdata:

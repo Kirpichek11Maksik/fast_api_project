@@ -18,7 +18,7 @@ class Devices(Base):
     brand: Mapped[str]
     location: Mapped[str]
     ip: Mapped[str] = mapped_column(unique=True, nullable=True)
-    ser_number: Mapped[str] = mapped_column(unique=True)
+    model: Mapped[str] = mapped_column(unique=True)
     capacity_device: Mapped[dict] = mapped_column(JSON, nullable=True)
     supply_id: Mapped[int] = mapped_column(ForeignKey("supplies.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"), nullable=False)

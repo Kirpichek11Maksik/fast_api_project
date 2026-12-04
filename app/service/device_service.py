@@ -20,14 +20,14 @@ class DeviceService:
         await self.cached_device.set_devices(result)
         return result
 
-    async def get_device(self, ser_num: str) -> Devices | None:
+    async def get_device(self, model: str) -> Devices | None:
         return await self.session.scalar(
-            select(Devices).where(Devices.ser_number == ser_num)
+            select(Devices).where(Devices.model == model)
         )
 
     async def create_device(self, device: Devices) -> Devices:
         supply = await self.session.get(Supply, device.supply_id)
-        validate_device = await self.session.scalar(select(Devices).where(Devices.ser_number == device.ser_number))
+        validate_device = await self.session.scalar(select(Devices).where(Devices.model == device.model))
 
         if supply is None:
             raise ValueError("Поставка не найдена")
@@ -47,9 +47,9 @@ class DeviceService:
         await self.cached_device.invalidate()
         return device
 
-    async def location_device_rename(self, ser_number: str, location: str) -> Devices:
+    async def location_device_rename(self, model: str, location: str) -> Devices:
         device = await self.session.scalar(
-            select(Devices).where(Devices.ser_number == ser_number)
+            select(Devices).where(Devices.model == model)
         )
         if device is None:
             raise DeviceNotFound
@@ -58,9 +58,9 @@ class DeviceService:
         await self.cached_device.invalidate()
         return device
 
-    async def delete_device(self, ser_num: str) -> bool:
+    async def delete_device(self, model: str) -> bool:
         result = await self.session.execute(
-            delete(Devices).where(Devices.ser_number == ser_num)
+            delete(Devices).where(Devices.model == model)
         )
         await self.session.commit()
         await self.cached_device.invalidate()

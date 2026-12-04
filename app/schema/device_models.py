@@ -14,7 +14,7 @@ class DeviceCreateSchema(BaseModel):
     brand: Brand
     location: str
     ip: str
-    ser_number: str
+    model: str
     capacity_device: Capacity_Device
     supply_id: int
     model_config = ConfigDict(extra="forbid")
