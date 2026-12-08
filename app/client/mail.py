@@ -1,7 +1,6 @@
-import json
 import uuid
 
-import aio_pika
+from faststream.rabbit import RabbitBroker, RabbitQueue
 
 from setting import Settings
 
@@ -13,38 +12,39 @@ class MailClient:
         self.settings = settings
 
     async def send_email_task(self, subject: str, text: str, to: str) -> None:
-        email_body = {
-            "subject": subject,
-            "message": text,
-            "user_email": to,
-        }
-        connection = await aio_pika.connect_robust(self.settings.AMQP_URL)
-        async with connection:
-            channel = await connection.channel()
-            await channel.declare_queue("emai_queue", durable=True)
-            message = aio_pika.Message(
-                body=json.dumps(email_body).encode(),
-                correlation_id=str(uuid.uuid4()),
-                delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-            )
-            await channel.default_exchange.publish(
-                message,
-                routing_key="emai_queue",
-            )
+        await self._publish_email(
+            {
+                "subject": subject,
+                "message": text,
+                "user_email": to,
+            },
+        )
 
     async def send_welcome_email(self, to: str) -> None:
-        email_body = {
-            "subject": "Калайсындар",
-            "message": "Салам алейкум",
-            "user_email": to,
-        }
-        connection = await aio_pika.connect_robust(self.settings.AMQP_URL)
-        async with connection:
-            channel = await connection.channel()
-            message = aio_pika.Message(
-                body=json.dumps(email_body).encode(),
-                correlation_id=str(uuid.uuid4()),
-                reply_to="callback_mail_queue"
+        await self._publish_email(
+            {
+                "subject": "Калайсындар",
+                "message": "Салам алейкум",
+                "user_email": to,
+            },
+            reply_to="callback_mail_queue",
+        )
 
+    async def _publish_email(
+        self,
+        email_body: dict[str, str],
+        reply_to: str | None = None,
+    ) -> None:
+        broker = RabbitBroker(self.settings.AMQP_URL)
+        try:
+            await broker.start()
+            await broker.declare_queue(RabbitQueue(self.QUEUE, durable=True))
+            await broker.publish(
+                message=email_body,
+                queue=self.QUEUE,
+                correlation_id=str(uuid.uuid4()),
+                reply_to=reply_to,
+                persist=True,
             )
-            await channel.default_exchange.publish(message=message, routing_key="mail_queue")
+        finally:
+            await broker.stop()

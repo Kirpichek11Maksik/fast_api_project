@@ -3,10 +3,7 @@ import uuid
 
 import aio_pika
 
-try:
-    from mail_service.settings import Settings
-except ImportError:
-    from settings import Settings
+from mail_service.settings import Settings
 
 
 class MailClient:

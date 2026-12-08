@@ -1,49 +1,46 @@
 import asyncio
-import json
 import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
 
-import aio_pika
+from faststream.rabbit import RabbitBroker, RabbitQueue
 
-from schemas import UserMessageBody
-from settings import Settings
+from mail_service.schemas import UserMessageBody
+from mail_service.settings import Settings
 
 @dataclass
 class MailService:
     settings: Settings
+    broker: RabbitBroker
 
-    async def consume_mail(self, message: aio_pika.abc.AbstractIncomingMessage):
-        print(message)
-        async with message.process():
-            email_body = UserMessageBody(**json.loads(message.body.decode()))
-            correlation_id = message.correlation_id
-            try:
-                await self.send_email(
-                    subject=email_body.subject,
-                    text=email_body.message,
-                    to=email_body.user_email,
-                )
-            except Exception as e:
-                await self.send_mail_fail_callback(
-                    email=email_body.user_email,
-                    correlation_id=correlation_id,
-                    exception=e,
-                )
+    async def consume_mail(
+        self,
+        email_body: UserMessageBody,
+        correlation_id: str,
+    ) -> None:
+        try:
+            await self.send_email(
+                subject=email_body.subject,
+                text=email_body.message,
+                to=email_body.user_email,
+            )
+        except Exception as exception:
+            await self.send_mail_fail_callback(
+                email=email_body.user_email,
+                correlation_id=correlation_id,
+                exception=exception,
+            )
 
     async def send_mail_fail_callback(self, email: str, correlation_id: str, exception: Exception) -> None:
-        from utils import get_amqp_connection
-
-        connection = await get_amqp_connection()
-        channel = await connection.channel()
-        message = aio_pika.Message(
-            body=f"Useremal: {email} failed with exception: {exception}".encode(),
-            correlation_id=correlation_id,
+        await self.broker.declare_queue(
+            RabbitQueue("callback_mail_queue", durable=True),
         )
-        await channel.default_exchange.publish(
-            message=message,
-            routing_key="callback_mail_queue",
+        await self.broker.publish(
+            message=f"User email: {email} failed with exception: {exception}",
+            queue="callback_mail_queue",
+            correlation_id=correlation_id,
+            persist=True,
         )
 
     async def send_email(self, subject: str, text: str, to: str) -> None:
