@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import JSON, Column, ForeignKey, Numeric, String, func
+from sqlalchemy import CheckConstraint, JSON, Column, ForeignKey, Numeric, String, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -45,3 +45,16 @@ class UserProfile(Base):
     password: Mapped[str] = mapped_column(nullable=True)
     email: Mapped[str] = mapped_column(nullable=False, unique=True)
     yandex_access_token: Mapped[str] = mapped_column(nullable=True, unique=True)
+
+
+class SupplyIssue(Base):
+    __tablename__ = "supply_issues"
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="ck_supply_issues_quantity_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    supply_id: Mapped[int] = mapped_column(ForeignKey("supplies.id"), index=True)
+    quantity: Mapped[int]
+    issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
+    issued_at: Mapped[datetime] = mapped_column(server_default=func.now())

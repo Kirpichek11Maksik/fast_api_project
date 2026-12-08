@@ -11,3 +11,6 @@ fast_api_project/
 *.sqlite3
 *.pem
 *.key
+*.static
+*.alembic
+static/
