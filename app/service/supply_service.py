@@ -27,12 +27,29 @@ class SupplyService:
             return None
         if supply.device_type == DeviceType.BRACKET.value:
             issued = await self._get_issued_quantity(supply_id)
+            issues = (
+                await self.session.scalars(
+                    select(SupplyIssue)
+                    .where(SupplyIssue.supply_id == supply_id)
+                    .order_by(SupplyIssue.id)
+                )
+            ).all()
             return {
                 "supply": SupplySchema.model_validate(supply),
                 "total_price": supply.quantity * supply.unit_price,
                 "ordered": supply.quantity,
                 "issued": issued,
                 "stock_remaining": supply.quantity - issued,
+                "issues": [
+                    {
+                        "id": issue.id,
+                        "quantity": issue.quantity,
+                        "location": issue.location,
+                        "issued_by": issue.issued_by,
+                        "issued_at": issue.issued_at,
+                    }
+                    for issue in issues
+                ],
             }
         registered = await self.session.scalar(
             select(func.count()).select_from(Devices).where(Devices.supply_id == supply_id)
@@ -45,9 +62,20 @@ class SupplyService:
             "remaining": supply.quantity - registered,
         }
 
-    async def issue_supply(self, supply_id: int, quantity: int, user_id: int) -> dict:
+    async def issue_supply(
+        self,
+        supply_id: int,
+        quantity: int,
+        user_id: int,
+        location: str,
+    ) -> dict:
         if quantity <= 0:
             raise ValueError("Количество выдаваемых кронштейнов должно быть больше нуля")
+        location = location.strip()
+        if not location:
+            raise ValueError("Укажите локацию выдачи")
+        if len(location) > 255:
+            raise ValueError("Длина локации не должна превышать 255 символов")
 
         supply = await self.session.scalar(
             select(Supply).where(Supply.id == supply_id).with_for_update()
@@ -66,6 +94,7 @@ class SupplyService:
         issue = SupplyIssue(
             supply_id=supply_id,
             quantity=quantity,
+            location=location,
             issued_by=user_id,
         )
         self.session.add(issue)
@@ -77,6 +106,7 @@ class SupplyService:
             "id": issue.id,
             "supply_id": issue.supply_id,
             "quantity": issue.quantity,
+            "location": issue.location,
             "issued_by": issue.issued_by,
             "issued_at": issue.issued_at,
             "ordered": ordered,

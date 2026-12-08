@@ -1,7 +1,7 @@
 from datetime import date  
 from decimal import Decimal
 from enum import Enum
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 class DeviceType(str, Enum):
     TERMINAL = "terminal"
@@ -55,3 +55,12 @@ class CreateSupplySchema(BaseModel):
 
 class SupplyIssueCreateSchema(BaseModel):
     quantity: int = Field(gt=0)
+    location: str = Field(min_length=1, max_length=255)
+
+    @field_validator("location")
+    @classmethod
+    def strip_location(cls, value: str) -> str:
+        location = value.strip()
+        if not location:
+            raise ValueError("Укажите локацию выдачи")
+        return location

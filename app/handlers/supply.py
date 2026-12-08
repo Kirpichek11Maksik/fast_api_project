@@ -35,7 +35,12 @@ async def issue_supply(
     user_id: int = Depends(get_request_user_id),
 ):
     try:
-        return await supply_serv.issue_supply(supply_id, issue.quantity, user_id)
+        return await supply_serv.issue_supply(
+            supply_id,
+            issue.quantity,
+            user_id,
+            issue.location,
+        )
     except ValueError as error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
