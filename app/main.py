@@ -13,9 +13,6 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".local.env")
 
-
-STATIC_DIR = BASE_DIR / "static"
-
 environment = os.getenv("ENVIRONMENT", "local")
 sentry_sdk.init(
     dsn=os.getenv("SENTRY_DSN"),
@@ -33,7 +30,5 @@ for router in routers:
 @app.exception_handler(AppException)
 async def app_exception_handler(request: Request, exc: AppException):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
-
-app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
 
 

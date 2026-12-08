@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import JSON, ForeignKey, Numeric, func
+from sqlalchemy import JSON, Column, ForeignKey, Numeric, String, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -17,7 +17,7 @@ class Devices(Base):
     device_type: Mapped[str]
     brand: Mapped[str]
     location: Mapped[str]
-    ip: Mapped[str] = mapped_column(unique=True, nullable=True)
+    ip = Column(String(15), unique=True, nullable=False)
     model: Mapped[str] = mapped_column(unique=True)
     capacity_device: Mapped[dict] = mapped_column(JSON, nullable=True)
     supply_id: Mapped[int] = mapped_column(ForeignKey("supplies.id"))
