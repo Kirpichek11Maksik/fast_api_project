@@ -28,7 +28,8 @@ class DeviceService:
     async def create_device(self, device: Devices) -> Devices:
         supply = await self.session.get(Supply, device.supply_id)
         validate_device = await self.session.scalar(select(Devices).where(Devices.model == device.model))
-
+        device.ip = str(device.ip)
+        existing_ip = await self.session.scalar(select(Devices).where(Devices.ip == device.ip))
         if supply is None:
             raise ValueError("Поставка не найдена")
         if (supply.device_type, supply.brand) != (device.device_type, device.brand):
@@ -37,8 +38,9 @@ class DeviceService:
             select(func.count()).select_from(Devices).where(Devices.supply_id == supply.id)
         )
         if validate_device is not None:
-            raise ValueError("Девайс с таким серийником уже существует в базе")
-
+            raise ValueError("Девайс с таким моделью уже существует в базе")
+        if existing_ip is not None:
+            raise ValueError("Девайс с таким ip уже зарегестрирован")
         if count >= supply.quantity:
             raise ValueError("Все устройства этой поставки уже заведены")
         

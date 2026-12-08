@@ -1,3 +1,5 @@
+from ipaddress import IPv4Address
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from schema.supply_models import DeviceType, Brand
 
@@ -13,7 +15,7 @@ class DeviceCreateSchema(BaseModel):
     device_type: DeviceType
     brand: Brand
     location: str
-    ip: str
+    ip: IPv4Address
     model: str
     capacity_device: Capacity_Device
     supply_id: int
