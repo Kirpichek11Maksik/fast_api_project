@@ -56,5 +56,6 @@ class SupplyIssue(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     supply_id: Mapped[int] = mapped_column(ForeignKey("supplies.id"), index=True)
     quantity: Mapped[int]
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
