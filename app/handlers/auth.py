@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from depency import get_auth_service
 from excepction import UserNotCorrectPassword, UserNotFound
 from service.auth_service import AuthService
-from schema.user import UserCreateSchema, UserLoginSchema
+from schema.user import LoginRequestSchema, UserLoginSchema
 
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -14,11 +14,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 @router.post("/login", response_model=UserLoginSchema)
 async def login(
-    body: UserCreateSchema,
+    body: LoginRequestSchema,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     try:
-        return await auth_service.login(body.username, body.password)
+        return await auth_service.login(body.identifier, body.password)
     except UserNotFound:
         raise HTTPException(status_code=404, detail="User not found")
     except UserNotCorrectPassword:

@@ -45,6 +45,19 @@ services:
     depends_on:
       - db
       - cache
+      - rabbitmq
+
+  email_service:
+    build: .
+    command: ["faststream", "run", "mail_service.main:app"]
+    working_dir: /code
+    restart: always
+    env_file:
+      - .local.env
+    environment:
+      AMQP_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      - rabbitmq
 
   rabbitmq:
     image: rabbitmq:3-management

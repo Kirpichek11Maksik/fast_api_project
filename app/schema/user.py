@@ -5,6 +5,10 @@ class UserLoginSchema(BaseModel):
     user_id: int
     access_token: str
 
+class LoginRequestSchema(BaseModel):
+    identifier: str
+    password: str
+
 class UserCreateSchema(BaseModel):
     username: str
     password: str

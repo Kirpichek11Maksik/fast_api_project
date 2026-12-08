@@ -26,8 +26,10 @@ class AuthService:
         self.yandex_client = YandexClient()
         self.mail_client = mail_client
 
-    async def login(self, username: str, password: str) -> UserLoginSchema:
-        user = await self.user_service.get_user_by_username(username)
+    async def login(self, identifier: str, password: str) -> UserLoginSchema:
+        user = await self.user_service.get_user_by_username(identifier)
+        if user is None:
+            user = await self.user_service.get_user_by_email(identifier)
         if not user:
             raise UserNotFound
         if user.password != password:
