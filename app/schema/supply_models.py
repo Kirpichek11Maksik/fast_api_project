@@ -3,10 +3,6 @@ from decimal import Decimal
 from enum import Enum
 from pydantic import BaseModel, Field, model_validator
 
-
-
-
-
 class DeviceType(str, Enum):
     TERMINAL = "terminal"
     ROUTER = "router"
