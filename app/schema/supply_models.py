@@ -51,3 +51,7 @@ class CreateSupplySchema(BaseModel):
     def validate_type_brand(self):
         check_type_brand(self.device_type, self.brand)
         return self
+
+
+class SupplyIssueCreateSchema(BaseModel):
+    quantity: int = Field(gt=0)

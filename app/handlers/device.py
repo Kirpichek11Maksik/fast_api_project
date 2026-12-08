@@ -52,8 +52,6 @@ async def local_rename(
 async def drop_device(model: str, device_repo: Annotated[DeviceService, Depends(get_device_service)],
                       user_id: int = Depends(get_request_user_id)
                       ):
-    if not device_repo.delete_device(model):
+    if not await device_repo.delete_device(model):
         raise HTTPException(status_code=404, detail="Устройство с таким серийным номером не найдено")
-    else:
-        await device_repo.delete_device(model)
     return {"msg": "Удаление успешно"}

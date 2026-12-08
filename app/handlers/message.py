@@ -1,4 +1,5 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from depency import get_request_user_id
 from client.mail import MailClient
 from setting import Settings
 
@@ -10,6 +11,8 @@ async def create_message(
     to: str = "test@example.com",
     text: str = "Салам алейкум",
     subject: str = "Добро пожаловать",
+    user_id: int = Depends(get_request_user_id),
+    
 ):
     settings = Settings()
     client = MailClient(settings)
@@ -17,5 +20,6 @@ async def create_message(
         subject=subject,
         text=text,
         to=to,
+        
     )
     return {"status": "ok"}
