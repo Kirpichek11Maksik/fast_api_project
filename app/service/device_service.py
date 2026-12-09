@@ -1,9 +1,10 @@
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from excepction import DeviceNotFound
-from models import Devices, Supply
+from models import DeviceIssue, Devices, Supply, SupplyIssue
 from service.cache_service import CacheServiceDevice
 from schema.device_models import DeviceSchema
+from schema.supply_models import DeviceType
 
 
 class DeviceService:
@@ -19,6 +20,29 @@ class DeviceService:
         result = [DeviceSchema.model_validate(d) for d in devices]
         await self.cached_device.set_devices(result)
         return result
+
+    async def get_bracket_stock(self) -> dict[str, int | str]:
+        received_result = await self.session.execute(
+            select(func.coalesce(func.sum(Supply.quantity), 0)).where(
+                Supply.device_type == DeviceType.BRACKET.value
+            )
+        )
+        total_received = received_result.scalar_one()
+
+        issued_result = await self.session.execute(
+            select(func.coalesce(func.sum(SupplyIssue.quantity), 0))
+            .select_from(SupplyIssue)
+            .join(Supply, SupplyIssue.supply_id == Supply.id)
+            .where(Supply.device_type == DeviceType.BRACKET.value)
+        )
+        total_issued = issued_result.scalar_one()
+
+        return {
+            "device_type": DeviceType.BRACKET.value,
+            "total_received": total_received,
+            "total_issued": total_issued,
+            "available": total_received - total_issued,
+        }
 
     async def get_device(self, model: str) -> Devices | None:
         return await self.session.scalar(
@@ -42,27 +66,27 @@ class DeviceService:
         if existing_ip is not None:
             raise ValueError("Девайс с таким ip уже зарегестрирован")
         if count >= supply.quantity:
-            raise ValueError("Все устройства этой поставки уже заведены")
+            raise ValueError("Все устройства этой поставки уже заведены" \
+            "")
         
         self.session.add(device)        
         await self.session.commit()
         await self.cached_device.invalidate()
         return device
 
-    async def location_device_rename(self, model: str, location: str) -> Devices:
+    async def delete_device(self, model: str) -> bool:
         device = await self.session.scalar(
             select(Devices).where(Devices.model == model)
         )
         if device is None:
-            raise DeviceNotFound
-        device.location = location
-        await self.session.commit()
-        await self.cached_device.invalidate()
-        return device
-
-    async def delete_device(self, model: str) -> bool:
+            return False
+        issue_id = await self.session.scalar(
+            select(DeviceIssue.id).where(DeviceIssue.device_id == device.id)
+        )
+        if issue_id is not None:
+            raise ValueError("Нельзя удалить устройство после выдачи")
         result = await self.session.execute(
-            delete(Devices).where(Devices.model == model)
+            delete(Devices).where(Devices.id == device.id)
         )
         await self.session.commit()
         await self.cached_device.invalidate()

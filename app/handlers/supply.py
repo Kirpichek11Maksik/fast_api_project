@@ -2,7 +2,7 @@ from typing import Annotated
 from fastapi import Depends, APIRouter, HTTPException, status
 from models import Supply
 from service.supply_service import SupplyService
-from schema.supply_models import CreateSupplySchema, SupplyIssueCreateSchema
+from schema.supply_models import CreateSupplySchema
 from depency import get_supplies_service, get_request_user_id
 
 router = APIRouter(prefix="/supply", tags=["supply"])
@@ -27,25 +27,6 @@ async def create_supply(
     zxc = Supply(**supply.model_dump())
     return await supply_serv.create_supply(zxc)
 
-@router.post("/{supply_id}/issue")
-async def issue_supply(
-    supply_id: int,
-    issue: SupplyIssueCreateSchema,
-    supply_serv: Annotated[SupplyService, Depends(get_supplies_service)],
-    user_id: int = Depends(get_request_user_id),
-):
-    try:
-        return await supply_serv.issue_supply(
-            supply_id,
-            issue.quantity,
-            user_id,
-            issue.location,
-        )
-    except ValueError as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(error),
-        )
 
 @router.delete("/delete_supply/{supply_id}")
 async def drop_supply(

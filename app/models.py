@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, JSON, Column, ForeignKey, Numeric, String, func
+from sqlalchemy import CheckConstraint, JSON, Column, ForeignKey, Numeric, String, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -16,13 +16,17 @@ class Devices(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     device_type: Mapped[str]
     brand: Mapped[str]
-    location: Mapped[str]
     ip = Column(String(15), unique=True, nullable=False)
     model: Mapped[str] = mapped_column(unique=True)
     capacity_device: Mapped[dict] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        default="На складе",
+        server_default="На складе",
+    )
     supply_id: Mapped[int] = mapped_column(ForeignKey("supplies.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"), nullable=False)
-
 
 
 class Supply(Base):
@@ -58,4 +62,17 @@ class SupplyIssue(Base):
     quantity: Mapped[int]
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
+    issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class DeviceIssue(Base):
+    __tablename__ = "device_issues"
+    __table_args__ = (
+        UniqueConstraint("device_id", name="uq_device_issues_device_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("Devices.id"), nullable=False)
+    location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"), nullable=False)
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
