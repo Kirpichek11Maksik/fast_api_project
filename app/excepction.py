@@ -26,7 +26,9 @@ class TokenNoCorrect(AppException):
 class TokenHasExpired(AppException):
     status_code = 401
     detail = "Токен истёк"
-
+class YandexEmailMissing(AppException):
+    status_code = 404
+    detail = "В аккаунте Яндекса не указан email"
 
 class DeviceNotFound(AppException):
     status_code = 404

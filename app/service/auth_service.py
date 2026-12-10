@@ -1,9 +1,13 @@
 import datetime as dt
 import os
 import secrets
-import jwt
 from pathlib import Path
+
 from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent.parent / ".local.env")
+
+import jwt
 
 from client.mail import MailClient
 from client.yandex import YandexClient
@@ -13,7 +17,6 @@ from service.user_service import UserService
 from setting import Settings
 
 settings = Settings()
-load_dotenv(Path(__file__).resolve().parent.parent.parent / ".local.env")
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY environment variable is required")

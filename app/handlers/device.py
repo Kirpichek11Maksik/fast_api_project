@@ -33,8 +33,9 @@ async def get_device(model: str, device_repo: Annotated[DeviceService, Depends(g
     return device
 
 
-@router.post("/add_device", response_model=DeviceSchema)
-async def create_device(
+@router.post("/add_device", response_model=DeviceSchema, include_in_schema=False)
+@router.post("/register_device", response_model=DeviceSchema)
+async def register_device(
     device: DeviceCreateSchema,
     device_repo: Annotated[DeviceService, Depends(get_device_service)],
     user_id: int = Depends(get_request_user_id),

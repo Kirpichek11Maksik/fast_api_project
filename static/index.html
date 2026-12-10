@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Учёт оборудования</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#2a130d;--panel:#171718;--line:#4a251d;--text:#ece5e3;--muted:#a89d9a;--accent:#a8432f;--ok:#8fcb8b;--bad:#ffaaa0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Golos Text","Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)}
+header b{margin-right:auto;font-size:17px}
+main{max-width:1200px;margin:auto;padding:24px}
+h1{font-size:28px;margin:0 0 16px}h2{font-size:19px;margin:28px 0 10px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 12px;background:var(--panel)}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.primary,[aria-current=page],[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+:focus-visible{outline:3px solid #ffc09f;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{color:var(--muted);font-weight:600}
+td .row{margin:0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.stats div{background:var(--panel);padding:14px}.stats strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.error{color:var(--bad)}
+.bar{display:flex;height:6px;width:130px;background:var(--line);margin-top:5px}.bar i{background:var(--accent)}.bar u{background:var(--ok)}
+dialog{width:min(560px,94vw);max-height:90vh;color:var(--text);background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:22px}
+dialog::backdrop{background:#0d0506cc}
+label{display:block;margin-bottom:12px}label input,label select{display:block;width:100%;margin-top:4px;background:var(--bg)}
+.auth{max-width:380px;margin:6vh auto}
+#toast{position:fixed;right:16px;bottom:16px;max-width:90vw;background:var(--panel);border:1px solid var(--ok);padding:12px 16px;border-radius:8px}
+#toast:empty{display:none}
+@media(max-width:700px){main,header{padding:14px}thead{display:none}table,tbody,tr,td{display:block}tr{border-bottom:3px solid var(--accent)}td{display:grid;grid-template-columns:38% 1fr;gap:8px}td:before{content:attr(data-label);color:var(--muted)}}
+
+@media(min-width:701px){
+header{position:fixed;inset:0 auto 0 0;width:220px;background:#561e17;display:flex;flex-direction:column;align-items:stretch;padding:18px 8px;border:0;overflow:auto}
+header b{margin:0 12px 16px}
+header nav.row{flex-direction:column;align-items:stretch}
+header>button{margin-top:auto}
+header:not([hidden])~main{margin-left:220px;max-width:none}
+}
+header button{display:flex;gap:12px;align-items:center;background:none;border:0;color:#d3aca5;font-weight:600;padding:11px 14px;border-radius:8px}
+header button[aria-current=page]{background:#722c21;color:#fff}
+header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+h1,.card strong,.stats strong{font-family:Unbounded,"Golos Text",sans-serif}
+h1{font-size:24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.card,.box,.stats{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.card{padding:20px}.card strong{display:block;font-size:30px;margin:4px 0 14px}
+.stats{overflow:hidden;gap:1px}
+.box{overflow:hidden}table{background:none}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#d57669;background:#2a130d}
+.split{display:flex;height:9px;gap:2px;background:#2c1712;border-radius:5px;overflow:hidden;margin-bottom:12px}
+.legend{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.legend span:nth-child(2){margin-right:auto}.legend i{width:10px;height:10px;border-radius:3px}
+.bar{height:8px;border-radius:4px;overflow:hidden;background:#2c1712}.bar i{background:#a8432f}.bar u{background:#2f7a50}
+</style>
+</head>
+<body>
+<header id="top" hidden></header>
+<main id="main"></main>
+<dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const main = $('#main'), dlg = $('#dlg');
+const KEY = 'access_token';
+const TYPES = {terminal: 'Терминал', router: 'Роутер', bracket: 'Кронштейн'};
+const BRANDS = {terminal: ['Dahua', 'Hikvision'], router: ['MikroTik', 'Ruijie'], bracket: ['Maxim']};
+const CAPACITY = {human: 'Люди', photo: 'Фото', card: 'Карты', event: 'События'};
+const VIEWS = {overview: 'Обзор', supplies: 'Поставки', devices: 'Устройства', issued: 'Выдано'};
+let view = 'overview', tab = 'devices', data = {}, seq = 0, timer;
+
+const esc = v => String(v ?? '—').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const money = n => Number(n).toLocaleString('ru-RU');
+const date = v => v ? new Date(v).toLocaleString('ru-RU') : '—';
+const day = v => v ? String(v).slice(0, 10).split('-').reverse().join('.') : '—';
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+const btn = (text, act, id, cls = '') => `<button type="button" class="${cls}" data-act="${act}" data-id="${esc(id)}">${text}</button>`;
+const field = (text, name, attrs = '') => `<label>${text}<input name="${name}" required ${attrs}></label>`;
+const stats = items => `<div class="stats">${items.map(([k, v]) => `<div><span class="muted">${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div>`;
+
+function table(heads, rows, empty) {
+  if (!rows.length) return `<p class="muted">${empty}</p>`;
+  return `<div class="box"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
+    `<tr>${r.map((c, i) => `<td data-label="${heads[i]}"><div>${c}</div></td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function toast(text) {
+  $('#toast').textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => $('#toast').textContent = '', 8000);
+}
+
+async function api(path, method = 'GET', body) {
+  const token = localStorage.getItem(KEY);
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers['Content-Type'] = 'application/json';
+  let res;
+  try {
+    res = await fetch(path, {method, headers, body: body && JSON.stringify(body)});
+  } catch {
+    throw new Error('Нет связи с сервером. Проверьте сеть и повторите.');
+  }
+  const json = await res.json().catch(() => null);
+  if (res.status === 401 && token && path !== '/auth/login') {
+    logout('Сессия истекла. Войдите снова.');
+    throw new Error('Сессия истекла.');
+  }
+  if (!res.ok) {
+    const d = json?.detail;
+    throw new Error(Array.isArray(d) ? d.map(e => `${e.loc?.at(-1)}: ${e.msg}`).join('; ') : d || `Ошибка сервера (${res.status})`);
+  }
+  return json;
+}
+
+function logout(message) {
+  localStorage.removeItem(KEY);
+  seq++;
+  data = {};
+  dlg.close();
+  showAuth(message);
+}
+
+function showAuth(message = '', register = false) {
+  $('#top').hidden = true;
+  main.innerHTML = `<form class="auth"><h1>${register ? 'Регистрация' : 'Учёт оборудования'}</h1>
+    ${register ? field('Логин', 'username', 'autocomplete="username"') + field('Email', 'email', 'type="email"')
+      : field('Email или логин', 'identifier', 'autocomplete="username"')}
+    ${field('Пароль', 'password', 'type="password"')}
+    <p class="error" role="alert">${esc(message || ' ')}</p>
+    <div class="row"><button class="primary">${register ? 'Создать аккаунт' : 'Войти'}</button>
+    <button type="button" id="swap">${register ? 'Ко входу' : 'Регистрация'}</button>
+    <button type="button" id="yandex">Войти через Яндекс</button></div></form>`;
+  $('#swap').onclick = () => showAuth('', !register);
+  $('#yandex').onclick = () => location.assign('/auth/login/yandex');
+  const form = main.querySelector('form');
+  form.onsubmit = e => submit(e, async values => {
+    const res = await api(register ? '/user/create_user' : '/auth/login', 'POST', values);
+    localStorage.setItem(KEY, res.access_token);
+    load();
+  });
+}
+
+async function submit(e, action) {
+  e.preventDefault();
+  const form = e.target, button = form.querySelector('.primary'), error = form.querySelector('[role=alert]');
+  button.disabled = true;
+  error.textContent = '';
+  try {
+    await action(Object.fromEntries(new FormData(form)));
+  } catch (err) {
+    error.textContent = err.message;
+  }
+  button.disabled = false;
+}
+
+function modal(title, html, action, label) {
+  dlg.innerHTML = `<form><h2 id="dlgTitle" style="margin-top:0">${esc(title)}</h2>${html}
+    <p class="error" role="alert"></p><div class="row">${action ? `<button class="primary">${label}</button>` : ''}
+    <button type="button" data-act="close">Закрыть</button></div></form>`;
+  dlg.querySelector('form').onsubmit = e => action ? submit(e, action) : e.preventDefault();
+  if (!dlg.open) dlg.showModal();
+}
+
+// Любое изменение: запрос, затем сообщение и свежие данные только при успехе
+function mutate(title, html, label, path, method, body, message) {
+  modal(title, html, async values => {
+    const res = await api(path, method, body?.(values));
+    dlg.close();
+    toast(message(res));
+    await load();
+  }, label);
+}
+
+async function load() {
+  const current = ++seq;
+  nav();
+  main.innerHTML = '<p role="status">Загрузка…</p>';
+  try {
+    const [supplies, devices, brackets, issued, stock] = await Promise.all(
+      ['/supply/supplies', '/devices/get_devices/', '/issuance/issued/brackets', '/issuance/issued/devices', '/devices/brackets/stock'].map(p => api(p)));
+    if (current !== seq) return;
+    const finance = await Promise.all([api('/balance'), api('/balance/history')]).catch(err => ({error: err.message}));
+    if (current !== seq) return;
+    data = {supplies, devices, brackets, issued, stock, finance, at: new Date()};
+    render();
+  } catch (err) {
+    if (current !== seq || !localStorage.getItem(KEY)) return;
+    main.innerHTML = `<p class="error" role="alert">${esc(err.message)}</p>${btn('Повторить загрузку', 'reload', '')}`;
+  }
+}
+
+const ICONS = {overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z', supplies: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
+  devices: 'M3 4h18v12H3zM8 21h8M12 16v5', issued: 'M5 12h14M13 6l6 6-6 6'};
+
+// Карточка: крупное число, полоса долей и легенда
+function card(title, value, parts) {
+  const total = sum(parts, p => p[1]), share = n => total ? n / total * 100 : 0;
+  return `<section class="card"><span class="muted">${title}</span><strong>${esc(value)}</strong>
+    <div class="split" aria-hidden="true">${parts.map(([, n, c]) => `<i style="width:${share(n)}%;background:${c}"></i>`).join('')}</div>
+    ${parts.map(([k, n, c]) => `<div class="legend"><i style="background:${c}"></i><span>${k}</span><b>${money(n)}</b><span class="muted">${Math.round(share(n))}%</span></div>`).join('')}</section>`;
+}
+
+function nav() {
+  $('#top').hidden = false;
+  $('#top').innerHTML = `<b>Учёт оборудования</b><nav class="row" style="margin:0">${Object.entries(VIEWS).map(([k, v]) =>
+    `<button data-act="view" data-id="${k}" ${k === view ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>${v}</button>`).join('')}</nav>${btn('Выйти', 'logout', '')}`;
+}
+
+const usage = s => {
+  const bracket = s.device_type === 'bracket';
+  const own = data.devices.filter(d => d.supply_id === s.id);
+  const issued = bracket ? sum(data.brackets.filter(b => b.supply_id === s.id), b => b.quantity) : own.filter(d => d.status === 'Выдан').length;
+  return {bracket, issued, registered: own.length, left: s.quantity - (bracket ? issued : own.length)};
+};
+
+function deviceTable(list, empty) {
+  return table(['Модель', 'Тип и бренд', 'IP', 'Статус', 'Место', 'Кому выдано', 'Описание', 'Дата выдачи', 'Выдал', 'Действия'], list.map(d => [
+    esc(d.model), `${TYPES[d.device_type] || esc(d.device_type)} ${esc(d.brand)}`, esc(d.ip),
+    `<span class="${d.status === 'На складе' ? 'ok' : ''}">${esc(d.status)}</span>`,
+    esc(d.issue_location), esc(d.issue_fullname), esc(d.issue_description), date(d.issued_at), esc(d.issued_by_username),
+    `<div class="row">${btn('Детали', 'device', d.id)}${d.status === 'На складе'
+      ? btn('Выдать', 'issue', d.id, 'primary') + btn('Удалить', 'delDevice', d.id)
+      : btn('Изменить', 'editDeviceIssue', d.id) + btn('Отменить выдачу', 'cancelDevice', d.id)}</div>`]), empty);
+}
+
+function financeBlock() {
+  const f = data.finance;
+  if (f.error) return `<p class="error" role="alert">Не удалось загрузить баланс: ${esc(f.error)}</p>${btn('Повторить загрузку', 'reload', '')}`;
+  const [{balance}, history] = f;
+  return stats([['Баланс', money(balance)]])
+    + table(['Дата', 'Операция', 'Сумма', 'Баланс после', 'Пользователь'], history.map(h => [
+      date(h.created_at), esc(h.description || (h.supply_id ? `Оплата поставки №${h.supply_id}` : 'Операция')),
+      `<span class="${h.amount > 0 ? 'ok' : ''}">${h.amount > 0 ? 'Пополнение' : 'Списание'} ${money(Math.abs(h.amount))}</span>`,
+      money(h.balance_after), esc(h.username)]), 'Операций пока нет.');
+}
+
+function render() {
+  const {supplies, devices, brackets, issued, stock} = data;
+  let html = `<div class="row"><h1 style="margin:0 auto 0 0">${VIEWS[view]}</h1>${btn('Обновить', 'reload', '')}
+    ${view === 'supplies' ? btn('Новая поставка', 'newSupply', '', 'primary') : ''}
+    ${view === 'devices' ? btn('Зарегистрировать устройство', 'register', '', 'primary') : ''}</div>`;
+  const bracketStats = stats([['Получено', stock.total_received], ['Выдано', stock.total_issued], ['Доступно', stock.available]]);
+  if (view === 'overview') {
+    const unpaid = supplies.filter(s => s.status_payment !== 'Оплачен');
+    const RED = '#8c3426', AMBER = '#9a6d17', GREEN = '#2f7a50';
+    const paid = supplies.length - unpaid.length, out = devices.filter(d => d.status === 'Выдан').length;
+    html += `<p class="muted">Данные обновлены в ${data.at.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}</p><div class="cards">`
+      + card('Поставок', supplies.length, [['Оплачены', paid, GREEN], ['Не оплачены', unpaid.length, AMBER]])
+      + card('Устройств', devices.length, [['На складе', devices.length - out, GREEN], ['Выданы', out, RED]])
+      + card('Кронштейнов получено', stock.total_received, [['Доступно', stock.available, GREEN], ['Выдано', stock.total_issued, RED]])
+      + `<section class="card"><span class="muted">Сумма к оплате</span><strong>${money(sum(unpaid, s => s.quantity * s.unit_price))}</strong>
+         <span class="muted">Единиц товара во всех поставках: ${sum(supplies, s => s.quantity)}</span></section></div>`
+      + '<h2>Выдача по поставкам</h2>' + table(['Поставка', 'Заказано', 'Выдано', 'Доля выданного', 'Не выдано', 'Сумма'], supplies.map(s => {
+        const u = usage(s), pct = Math.round(u.issued / s.quantity * 100);
+        return [`№${s.id} ${TYPES[s.device_type] || esc(s.device_type)} ${esc(s.brand)}`, s.quantity, u.issued,
+          `${pct}%<div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`, s.quantity - u.issued, money(s.quantity * s.unit_price)];
+      }), 'Поставок пока нет.')
+      + '<h2>Финансы</h2>' + financeBlock();
+  } else if (view === 'supplies') {
+    html += table(['Поставка', 'Поставщик', 'Сумма', 'Оплата', 'Учёт', 'Действия'], supplies.map(s => {
+      const u = usage(s), pct = n => `style="width:${n / s.quantity * 100}%"`;
+      return [`№${s.id} ${TYPES[s.device_type] || esc(s.device_type)} ${esc(s.brand)}<br><span class="muted">${day(s.data_supply)}, ${s.quantity} шт.</span>`,
+        esc(s.supplier), `${money(s.quantity * s.unit_price)}<br><span class="muted">${money(s.unit_price)} за шт.</span>`,
+        `<span class="${s.status_payment === 'Оплачен' ? 'ok' : ''}">${esc(s.status_payment)}</span>`,
+        `${u.bracket ? `Выдано ${u.issued}, на складе ${u.left}` : `Зарегистрировано ${u.registered}, осталось ${u.left}`}
+         <div class="bar" aria-hidden="true"><i ${pct(u.issued)}></i><u ${pct(u.bracket ? u.left : u.registered - u.issued)}></u></div>`,
+        `<div class="row">${btn('Детали', 'supply', s.id)}${s.status_payment !== 'Оплачен' ? btn('Оплатить', 'pay', s.id, 'primary') : ''}
+         ${u.left > 0 ? (u.bracket ? btn('Выдать', 'issueBracket', s.id) : btn('Зарегистрировать устройство', 'register', s.id)) : ''}
+         ${btn('Удалить', 'delSupply', s.id)}</div>`];
+    }), 'Поставок пока нет. Создайте первую поставку.');
+  } else if (view === 'devices') {
+    html += deviceTable(devices, 'Устройств пока нет. Зарегистрируйте устройство из поставки.')
+      + '<h2>Кронштейны, шт.</h2>' + bracketStats + '<p class="muted">Учитываются количеством, выдаются из раздела «Поставки».</p>';
+  } else {
+    html += `<div class="row">${[['devices', 'Устройства'], ['brackets', 'Кронштейны']].map(([k, v]) =>
+      `<button data-act="tab" data-id="${k}" aria-pressed="${k === tab}">${v}</button>`).join('')}</div>`;
+    html += tab === 'devices' ? deviceTable(issued, 'Выданных устройств нет.')
+      : bracketStats + '<h2>Записи выдачи</h2>' + table(['Поставка', 'Количество', 'Место', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действия'], brackets.map(b => [
+        `№${b.supply_id} ${esc(b.brand)}, ${esc(b.supplier)}`, esc(b.quantity), esc(b.location), esc(b.fullname), esc(b.description), date(b.issued_at), esc(b.issued_by_username),
+        `<div class="row">${btn('Детали', 'supply', b.supply_id)}${btn('Изменить', 'editBracketIssue', b.id)}${btn('Отменить выдачу', 'cancelBracket', b.id)}</div>`]), 'Выданных кронштейнов нет.');
+  }
+  main.innerHTML = html;
+}
+
+const locationField = field('Объект / кабинет', 'location', 'maxlength="255" pattern=".*\\S.*"');
+
+const actions = {
+  view: id => { view = id; load(); },
+  tab: id => { tab = id; render(); },
+  reload: () => load(),
+  logout: () => logout(),
+  close: () => dlg.close(),
+
+  newSupply() {
+    const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    mutate('Новая поставка', `<label>Тип<select name="device_type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>Бренд<select name="brand"></select></label>${field('Количество', 'quantity', 'type="number" min="1" step="1"')}
+      ${field('Цена за единицу', 'unit_price', 'type="number" min="1" step="any"')}${field('Поставщик', 'supplier')}
+      ${field('Дата поставки', 'data_supply', `type="date" value="${now}"`)}`, 'Создать поставку', '/supply/create_supply', 'POST',
+      v => ({...v, quantity: Number(v.quantity), unit_price: Number(v.unit_price)}), () => 'Поставка создана');
+    const type = dlg.querySelector('[name=device_type]');
+    type.onchange = () => dlg.querySelector('[name=brand]').innerHTML = BRANDS[type.value].map(b => `<option>${b}</option>`).join('');
+    type.onchange();
+  },
+
+  register(id) {
+    const list = data.supplies.filter(s => s.device_type !== 'bracket' && usage(s).left > 0);
+    if (!list.length) return toast('Нет поставок со свободными местами для регистрации');
+    const find = value => list.find(s => s.id === Number(value));
+    mutate('Зарегистрировать устройство', `<label>Поставка (ID, тип, бренд)<select name="supply_id">${list.map(s =>
+      `<option value="${s.id}" ${s.id === Number(id) ? 'selected' : ''}>№${s.id}, ${TYPES[s.device_type]}, ${esc(s.brand)}</option>`).join('')}</select></label>
+      ${field('Модель', 'model')}${field('IP-адрес', 'ip')}<div id="cap"></div>`, 'Зарегистрировать', '/devices/register_device', 'POST', v => {
+        const s = find(v.supply_id);
+        const body = {device_type: s.device_type, brand: s.brand, ip: v.ip.trim(), model: v.model.trim(), supply_id: s.id};
+        if (s.device_type === 'terminal') {
+          const filled = Object.keys(CAPACITY).filter(k => v[k]);
+          if (!filled.length) throw new Error('Укажите хотя бы один параметр вместимости.');
+          body.capacity_device = Object.fromEntries(filled.map(k => [k, Number(v[k])]));
+        }
+        return body;
+      }, () => 'Устройство зарегистрировано');
+    const select = dlg.querySelector('select');
+    select.onchange = () => dlg.querySelector('#cap').innerHTML = find(select.value).device_type === 'terminal'
+      ? '<p class="muted">Вместимость: заполните хотя бы один параметр.</p>' + ['human', 'photo', 'card'].map(k =>
+        `<label>${CAPACITY[k]} (300–3000)<input name="${k}" type="number" min="300" max="3000" step="1"></label>`).join('')
+        + '<label>События<select name="event"><option value="">Не указано</option><option value="150000">150000</option></select></label>' : '';
+    select.onchange();
+  },
+
+  async supply(id) {
+    const s = data.supplies.find(x => x.id === Number(id));
+    modal(`Поставка №${id}`, '<p role="status">Загрузка…</p>');
+    const box = dlg.querySelector('form');
+    try {
+      const d = await api(`/supply/${id}`);
+      if (!box.isConnected || !dlg.open) return;
+      const bracket = Array.isArray(d.issues);
+      modal(`Поставка №${id}`, (s ? `<p>${TYPES[s.device_type]} ${esc(s.brand)}, ${esc(s.supplier)}, ${day(s.data_supply)}</p>` : '')
+        + stats(bracket ? [['Заказано', d.ordered], ['Выдано', d.issued], ['На складе', d.stock_remaining]]
+          : [['Заказано', d.ordered], ['Зарегистрировано', d.registered], ['Выдано', d.issued], ['На складе', d.in_stock], ['Остаток', d.remaining], ['Не зарегистрировано', d.unregistered]])
+        + (bracket ? '<h2>Выдачи</h2>' + table(['Кол-во', 'Место', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действие'], d.issues.map(i =>
+          [esc(i.quantity), esc(i.location), esc(i.fullname), esc(i.description), date(i.issued_at), esc(i.issued_by_username ?? i.issued_by),
+            `<div class="row">${btn('Изменить', 'editBracketIssue', i.id)}${btn('Отменить выдачу', 'cancelBracket', i.id)}</div>`]), 'Выдач нет.') : ''));
+    } catch (err) {
+      if (box.isConnected && dlg.open) modal(`Поставка №${id}`, `<p class="error">${esc(err.message)}</p>${btn('Повторить', 'supply', id)}`);
+    }
+  },
+
+  async device(id) {
+    const model = [...data.devices, ...data.issued].find(x => x.id === Number(id)).model;
+    modal(model, '<p role="status">Загрузка…</p>');
+    const box = dlg.querySelector('form');
+    try {
+      const d = await api(`/devices/get_device/${encodeURIComponent(model)}`);
+      if (!box.isConnected || !dlg.open) return;
+      const rows = [['Тип', TYPES[d.device_type]], ['Бренд', d.brand], ['IP', d.ip], ['Поставка', d.supply_id],
+        ['Статус', d.status], ['Место', d.issue_location], ['Кому выдано', d.issue_fullname], ['Описание', d.issue_description],
+        ['Дата выдачи', date(d.issued_at)], ['Выдал', d.issued_by_username]];
+      if (d.device_type === 'terminal') rows.push(...Object.entries(CAPACITY).map(([k, v]) => [`Вместимость: ${v.toLowerCase()}`, d.capacity_device?.[k]]));
+      modal(d.model, rows.map(([k, v]) => `<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')
+        + (d.status === 'Выдан' ? `<p>${btn('Изменить', 'editDeviceIssue', d.id)}${btn('Отменить выдачу', 'cancelDevice', d.id)}</p>` : ''));
+    } catch (err) {
+      if (box.isConnected && dlg.open) modal(model, `<p class="error">${esc(err.message)}</p>${btn('Повторить', 'device', id)}`);
+    }
+  },
+
+  issue: id => mutate('Выдать устройство', locationField
+    + field('Кому выдаём на руки', 'fullname', 'maxlength="255" autocomplete="name"')
+    + '<label>Описание выдачи<input name="description" maxlength="1000"></label>',
+    'Выдать', `/issuance/devices/${id}/issue`, 'POST',
+    v => ({location: v.location.trim(), fullname: v.fullname.trim(), description: v.description.trim() || null}), () => 'Устройство выдано'),
+
+  issueBracket(id) {
+    const s = data.supplies.find(x => x.id === Number(id));
+    mutate('Выдать кронштейны', field('Количество', 'quantity', `type="number" min="1" step="1" max="${usage(s).left}"`)
+      + locationField + field('Кому выдаём на руки', 'fullname', 'maxlength="255" autocomplete="name"')
+      + '<label>Описание выдачи<input name="description" maxlength="1000"></label>',
+      'Выдать', `/issuance/${id}/issue`, 'POST',
+      v => ({quantity: Number(v.quantity), location: v.location.trim(), fullname: v.fullname.trim(), description: v.description.trim() || null}), () => 'Кронштейны выданы');
+  },
+
+  pay(id) {
+    const s = data.supplies.find(x => x.id === Number(id));
+    mutate('Оплатить поставку', `<p>С общего баланса будет списано <b>${money(s.quantity * s.unit_price)}</b> за поставку №${s.id}.</p>`,
+      'Списать и оплатить', `/supply/${id}/pay`, 'POST', null,
+      r => `Списано ${money(Math.abs(r.amount))}. Баланс после операции: ${money(r.balance_after)}`);
+  },
+
+  editDeviceIssue(id) {
+    const d = [...data.devices, ...data.issued].find(x => x.id === Number(id));
+    const location = d?.issue_location || '';
+    const description = d?.issue_description || '';
+    mutate('Изменить выдачу устройства',
+      `<label>Место выдачи<input name="location" required maxlength="255" value="${esc(location)}"></label>
+       <label>Описание выдачи<input name="description" maxlength="1000" value="${esc(description)}"></label>`,
+      'Сохранить', `/issuance/issued/devices/${id}`, 'PATCH',
+      v => ({location: v.location.trim(), description: v.description.trim() || null}),
+      () => 'Место и описание выдачи изменены');
+  },
+
+  editBracketIssue(id) {
+    const b = data.brackets.find(x => x.id === Number(id));
+    const location = b?.location || '';
+    const description = b?.description || '';
+    mutate('Изменить выдачу кронштейнов',
+      `<label>Место выдачи<input name="location" required maxlength="255" value="${esc(location)}"></label>
+       <label>Описание выдачи<input name="description" maxlength="1000" value="${esc(description)}"></label>`,
+      'Сохранить', `/issuance/issued/brackets/${id}`, 'PATCH',
+      v => ({location: v.location.trim(), description: v.description.trim() || null}),
+      () => 'Место и описание выдачи изменены');
+  },
+
+  cancelDevice: id => mutate('Отменить выдачу?', '<p>Запись о выдаче будет удалена, устройство вернётся на склад. Само устройство останется в учёте.</p>',
+    'Отменить выдачу', `/issuance/issued/devices/${id}`, 'DELETE', null, () => 'Выдача отменена'),
+
+  cancelBracket: id => mutate('Отменить выдачу?', '<p>Запись журнала будет удалена, кронштейны вернутся на склад.</p>',
+    'Отменить выдачу', `/issuance/issued/brackets/${id}`, 'DELETE', null,
+    r => `Возвращено ${r.restored_quantity} шт. Остаток поставки: ${r.stock_remaining}`),
+
+  delDevice(id) {
+    const d = data.devices.find(x => x.id === Number(id));
+    mutate('Удалить устройство?', `<p>${esc(d.model)} будет удалено из учёта.</p>`, 'Удалить',
+      `/devices/delete_device/${encodeURIComponent(d.model)}`, 'DELETE', null, () => 'Устройство удалено');
+  },
+
+  delSupply: id => mutate('Удалить поставку?', `<p>Поставка №${esc(id)} будет удалена. Это возможно, только если по ней нет устройств и выдач.</p>`,
+    'Удалить', `/supply/delete_supply/${id}`, 'DELETE', null, () => 'Поставка удалена')
+};
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b) actions[b.dataset.act](b.dataset.id);
+});
+
+// Возврат из Яндекса: #token=... или #error=...
+const hash = new URLSearchParams(location.hash.slice(1));
+const oauthError = hash.get('error');
+if (hash.has('token') || oauthError) {
+  history.replaceState(null, '', location.pathname + location.search);
+  if (hash.get('token')) localStorage.setItem(KEY, hash.get('token'));
+}
+if (oauthError) logout(`Вход через Яндекс не выполнен: ${oauthError}`);
+else if (localStorage.getItem(KEY)) load();
+else showAuth();
+</script>
+</body>
+</html>

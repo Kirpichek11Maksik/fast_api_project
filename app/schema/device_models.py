@@ -1,7 +1,7 @@
+from datetime import datetime
 from ipaddress import IPv4Address
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy.orm import mapped_column
 from schema.supply_models import DeviceType, Brand
 
 
@@ -12,19 +12,39 @@ class Capacity_Device(BaseModel):
     event: int | None = Field(None, ge=150000, le=150000)
 
 
-class DeviceCreateSchema(BaseModel):
+class DeviceBaseSchema(BaseModel):
     device_type: DeviceType
     brand: Brand
     ip: IPv4Address
     model: str
-    capacity_device: Capacity_Device
+    capacity_device: Capacity_Device | None
     supply_id: int
     model_config = ConfigDict(extra="forbid")
 
 
-class DeviceSchema(DeviceCreateSchema):
+class DeviceCreateSchema(DeviceBaseSchema):
+    capacity_device: Capacity_Device | None = None
+
+    @model_validator(mode="after")
+    def validate_capacity_for_device_type(self):
+        if self.device_type == DeviceType.BRACKET:
+            raise ValueError("Кронштейны учитываются по количеству, их нельзя создавать как устройства")
+        if self.device_type == DeviceType.ROUTER and self.capacity_device is not None:
+            raise ValueError("Для роутера нельзя указывать capacity_device")
+        if self.device_type != DeviceType.ROUTER and self.capacity_device is None:
+            raise ValueError("Для этого типа устройства необходимо указать capacity_device")
+        return self
+
+
+class DeviceSchema(DeviceBaseSchema):
     id: int
     user_id: int | None = None
     ip: str
     status: str
+    issue_location: str | None = None
+    issue_fullname: str | None = None
+    issue_description: str | None = None
+    issued_at: datetime | None = None
+    issued_by_id: int | None = None
+    issued_by_username: str | None = None
     model_config = ConfigDict(from_attributes=True, extra="ignore")
