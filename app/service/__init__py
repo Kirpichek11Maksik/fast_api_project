@@ -3,5 +3,6 @@ from service.user_service import UserService
 from service.device_service import DeviceService
 from service.cache_service import CacheServiceSupply, CacheServiceDevice
 from service.auth_service import AuthService
+from service.issuance_service import IssueService
 
-__all__ = ['SupplyService', 'UserService', 'DeviceService', 'CacheServiceSupply', 'AuthService', 'CacheServiceDevice']
+__all__ = ['SupplyService', 'UserService', 'IssueService', 'DeviceService', 'CacheServiceSupply', 'AuthService', 'CacheServiceDevice']

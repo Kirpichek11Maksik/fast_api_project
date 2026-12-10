@@ -15,7 +15,6 @@ class Capacity_Device(BaseModel):
 class DeviceCreateSchema(BaseModel):
     device_type: DeviceType
     brand: Brand
-    location: str = Field(min_length=1, max_length=255)
     ip: IPv4Address
     model: str
     capacity_device: Capacity_Device
@@ -27,4 +26,5 @@ class DeviceSchema(DeviceCreateSchema):
     id: int
     user_id: int | None = None
     ip: str
+    status: str
     model_config = ConfigDict(from_attributes=True, extra="ignore")
