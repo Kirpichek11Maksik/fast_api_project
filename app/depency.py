@@ -12,6 +12,7 @@ from service.supply_service import SupplyService
 from service.user_service import UserService
 from service.auth_service import SECRET_KEY, AuthService
 from service.issuance_service import IssueService
+from service.payment_service import PaymentService
 from excepction import TokenHasExpired, TokenNoCorrect
 
 async def get_db():
@@ -43,6 +44,12 @@ async def get_issue_supply(
     device_cache: CacheServiceDevice = Depends(get_cache_device_service),
 ) -> IssueService:
     return IssueService(session, device_cache)
+
+async def get_payment_service(
+    session: AsyncSession = Depends(get_db),
+    supply_cache: CacheServiceSupply = Depends(get_cache_service),
+) -> PaymentService:
+    return PaymentService(session, supply_cache)
 
 async def get_user_service(session: AsyncSession = Depends(get_db)) -> UserService:
     return UserService(session)

@@ -67,13 +67,15 @@ class SupplyService:
             .where(Devices.supply_id == supply_id)
         )
         issued = issued_result.scalar_one()
+        in_stock = registered - issued
         return {
             "supply": SupplySchema.model_validate(supply),
             "total_price": supply.quantity * supply.unit_price,
             "ordered": supply.quantity,
             "registered": registered,
             "issued": issued,
-            "remaining": supply.quantity - issued,
+            "in_stock": in_stock,
+            "remaining": in_stock,
             "unregistered": supply.quantity - registered,
         }
 

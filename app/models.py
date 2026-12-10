@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, JSON, Column, ForeignKey, Numeric, String, UniqueConstraint, func
+from sqlalchemy import NUMERIC, CheckConstraint, JSON, Column, ForeignKey, Numeric, String, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 class Base(DeclarativeBase):
@@ -39,6 +39,12 @@ class Supply(Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     supplier: Mapped[str]
     data_supply: Mapped[datetime] = mapped_column(server_default=func.now())
+    status_payment: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        default="Не оплачен",
+        server_default="Не оплачен",
+    )
 
 
 class UserProfile(Base):
@@ -76,3 +82,32 @@ class DeviceIssue(Base):
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"), nullable=False)
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+class StorageBalance(Base):
+    __tablename__ = "storage_balance"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    balance: Mapped[Decimal] = mapped_column(
+        Numeric(18, 2),
+        nullable=False,
+        default=Decimal("0"),
+    )
+
+
+class StorageBalanceHistory(Base):
+    __tablename__ = "storage_balance_history"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    supply_id: Mapped[int] = mapped_column(
+        ForeignKey("supplies.id"),
+        nullable=True,
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("UserProfile.id"),
+        nullable=False,
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    balance_before: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    balance_after: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())

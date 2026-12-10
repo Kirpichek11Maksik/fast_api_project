@@ -1,7 +1,7 @@
 from datetime import date  
 from decimal import Decimal
 from enum import Enum
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 class DeviceType(str, Enum):
     TERMINAL = "terminal"
@@ -19,12 +19,13 @@ class Brand(str, Enum):
 
 class Supply(BaseModel):
     id: int
-    quantity: int
+    quantity: int = Field(ge=1)
     device_type: DeviceType
     brand: Brand
-    unit_price: Decimal
+    unit_price: Decimal = Field(ge=1)
     supplier: str
     data_supply: date
+    status_payment: str
 
     class Config:
         from_attributes = True
@@ -40,10 +41,10 @@ def check_type_brand(device_type, brand):
 
 
 class CreateSupplySchema(BaseModel):
-    quantity: int
+    quantity: int = Field(ge=1)
     device_type: DeviceType
     brand: Brand
-    unit_price: Decimal
+    unit_price: Decimal = Field(ge=1)
     supplier: str
     data_supply: date
 
