@@ -13,6 +13,7 @@ from service.user_service import UserService
 from service.auth_service import SECRET_KEY, AuthService
 from service.issuance_service import IssueService
 from service.payment_service import PaymentService
+from service.balance_service import BalanceService
 from excepction import TokenHasExpired, TokenNoCorrect
 
 async def get_db():
@@ -50,6 +51,11 @@ async def get_payment_service(
     supply_cache: CacheServiceSupply = Depends(get_cache_service),
 ) -> PaymentService:
     return PaymentService(session, supply_cache)
+
+async def get_balance_service(
+    session: AsyncSession = Depends(get_db),
+) -> BalanceService:
+    return BalanceService(session)
 
 async def get_user_service(session: AsyncSession = Depends(get_db)) -> UserService:
     return UserService(session)
