@@ -16,7 +16,7 @@ class Devices(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     device_type: Mapped[str]
     brand: Mapped[str]
-    ip = Column(String(15), unique=True, nullable=False)
+    ip = Column(String(15), unique=True, nullable=True)
     model: Mapped[str] = mapped_column(unique=True)
     capacity_device: Mapped[dict] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(

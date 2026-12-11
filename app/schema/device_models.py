@@ -15,7 +15,7 @@ class Capacity_Device(BaseModel):
 class DeviceBaseSchema(BaseModel):
     device_type: DeviceType
     brand: Brand
-    ip: IPv4Address
+    ip: IPv4Address | None
     model: str
     capacity_device: Capacity_Device | None
     supply_id: int
@@ -36,10 +36,27 @@ class DeviceCreateSchema(DeviceBaseSchema):
         return self
 
 
+class DeviceUpdateSchema(BaseModel):
+    model: str | None = Field(default=None, min_length=1)
+    ip: IPv4Address | None = None
+    capacity_device: Capacity_Device | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def validate_model(self):
+        if self.model is not None:
+            self.model = self.model.strip()
+            if not self.model:
+                raise ValueError("Модель не может быть пустой")
+        if not self.model_fields_set:
+            raise ValueError("Укажите хотя бы одно поле для изменения")
+        return self
+
+
 class DeviceSchema(DeviceBaseSchema):
     id: int
     user_id: int | None = None
-    ip: str
+    ip: str | None
     status: str
     issue_location: str | None = None
     issue_fullname: str | None = None
