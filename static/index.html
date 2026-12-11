@@ -6,7 +6,7 @@
 <title>Учёт оборудования</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#2a130d;--panel:#171718;--line:#4a251d;--text:#ece5e3;--muted:#a89d9a;--accent:#a8432f;--ok:#8fcb8b;--bad:#ffaaa0}
+:root{color-scheme:dark;--bg:#40190f;--panel:#252327;--line:#753629;--text:#fff6f4;--muted:#d3c0bc;--accent:#cf4930;--ok:#9be896;--bad:#ffb4aa}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Golos Text","Segoe UI",system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)}
@@ -27,35 +27,34 @@ td .row{margin:0}
 .muted{color:var(--muted)}.ok{color:var(--ok)}.error{color:var(--bad)}
 .bar{display:flex;height:6px;width:130px;background:var(--line);margin-top:5px}.bar i{background:var(--accent)}.bar u{background:var(--ok)}
 dialog{width:min(560px,94vw);max-height:90vh;color:var(--text);background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:22px}
-dialog::backdrop{background:#0d0506cc}
+dialog::backdrop{background:#1a080acc}
 label{display:block;margin-bottom:12px}label input,label select{display:block;width:100%;margin-top:4px;background:var(--bg)}
 .auth{max-width:380px;margin:6vh auto}
 #toast{position:fixed;right:16px;bottom:16px;max-width:90vw;background:var(--panel);border:1px solid var(--ok);padding:12px 16px;border-radius:8px}
 #toast:empty{display:none}
 @media(max-width:700px){main,header{padding:14px}thead{display:none}table,tbody,tr,td{display:block}tr{border-bottom:3px solid var(--accent)}td{display:grid;grid-template-columns:38% 1fr;gap:8px}td:before{content:attr(data-label);color:var(--muted)}}
-
 @media(min-width:701px){
-header{position:fixed;inset:0 auto 0 0;width:220px;background:#561e17;display:flex;flex-direction:column;align-items:stretch;padding:18px 8px;border:0;overflow:auto}
+header{position:fixed;inset:0 auto 0 0;width:220px;background:#872b1f;display:flex;flex-direction:column;align-items:stretch;padding:18px 8px;border:0;overflow:auto}
 header b{margin:0 12px 16px}
 header nav.row{flex-direction:column;align-items:stretch}
 header>button{margin-top:auto}
 header:not([hidden])~main{margin-left:220px;max-width:none}
 }
-header button{display:flex;gap:12px;align-items:center;background:none;border:0;color:#d3aca5;font-weight:600;padding:11px 14px;border-radius:8px}
-header button[aria-current=page]{background:#722c21;color:#fff}
+header button{display:flex;gap:12px;align-items:center;background:none;border:0;color:#ffd5cd;font-weight:600;padding:11px 14px;border-radius:8px}
+header button[aria-current=page]{background:#b53d29;color:#fff}
 header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
 h1,.card strong,.stats strong{font-family:Unbounded,"Golos Text",sans-serif}
 h1{font-size:24px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
 .card,.box,.stats{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .card{padding:20px}.card strong{display:block;font-size:30px;margin:4px 0 14px}
-.stats{overflow:hidden;gap:1px}
+.stats{overflow:hidden;gap:1px;background:var(--line)}
 .box{overflow:hidden}table{background:none}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#d57669;background:#2a130d}
-.split{display:flex;height:9px;gap:2px;background:#2c1712;border-radius:5px;overflow:hidden;margin-bottom:12px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#ff9c8c;background:#40190f}
+.split{display:flex;height:9px;gap:2px;background:#45231c;border-radius:5px;overflow:hidden;margin-bottom:12px}
 .legend{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .legend span:nth-child(2){margin-right:auto}.legend i{width:10px;height:10px;border-radius:3px}
-.bar{height:8px;border-radius:4px;overflow:hidden;background:#2c1712}.bar i{background:#a8432f}.bar u{background:#2f7a50}
+.bar{height:8px;border-radius:4px;overflow:hidden;background:#45231c}.bar i{background:#e0533a}.bar u{background:#3fae6e}
 </style>
 </head>
 <body>
@@ -224,9 +223,9 @@ function deviceTable(list, empty) {
     esc(d.model), `${TYPES[d.device_type] || esc(d.device_type)} ${esc(d.brand)}`, esc(d.ip),
     `<span class="${d.status === 'На складе' ? 'ok' : ''}">${esc(d.status)}</span>`,
     esc(d.issue_location), esc(d.issue_fullname), esc(d.issue_description), date(d.issued_at), esc(d.issued_by_username),
-    `<div class="row">${btn('Детали', 'device', d.id)}${d.status === 'На складе'
+    `<div class="row">${btn('Детали', 'device', d.id)}${btn('Редактировать', 'editDevice', d.id)}${d.status === 'На складе'
       ? btn('Выдать', 'issue', d.id, 'primary') + btn('Удалить', 'delDevice', d.id)
-      : btn('Изменить', 'editDeviceIssue', d.id) + btn('Отменить выдачу', 'cancelDevice', d.id)}</div>`]), empty);
+      : btn('Изменить выдачу', 'editDeviceIssue', d.id) + btn('Отменить выдачу', 'cancelDevice', d.id)}</div>`]), empty);
 }
 
 function financeBlock() {
@@ -248,7 +247,7 @@ function render() {
   const bracketStats = stats([['Получено', stock.total_received], ['Выдано', stock.total_issued], ['Доступно', stock.available]]);
   if (view === 'overview') {
     const unpaid = supplies.filter(s => s.status_payment !== 'Оплачен');
-    const RED = '#8c3426', AMBER = '#9a6d17', GREEN = '#2f7a50';
+    const RED = '#e0533a', AMBER = '#d99a1e', GREEN = '#3fae6e';
     const paid = supplies.length - unpaid.length, out = devices.filter(d => d.status === 'Выдан').length;
     html += `<p class="muted">Данные обновлены в ${data.at.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}</p><div class="cards">`
       + card('Поставок', supplies.length, [['Оплачены', paid, GREEN], ['Не оплачены', unpaid.length, AMBER]])
@@ -364,10 +363,32 @@ const actions = {
         ['Дата выдачи', date(d.issued_at)], ['Выдал', d.issued_by_username]];
       if (d.device_type === 'terminal') rows.push(...Object.entries(CAPACITY).map(([k, v]) => [`Вместимость: ${v.toLowerCase()}`, d.capacity_device?.[k]]));
       modal(d.model, rows.map(([k, v]) => `<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')
-        + (d.status === 'Выдан' ? `<p>${btn('Изменить', 'editDeviceIssue', d.id)}${btn('Отменить выдачу', 'cancelDevice', d.id)}</p>` : ''));
+        + `<p>${btn('Редактировать устройство', 'editDevice', d.id)}${d.status === 'Выдан'
+          ? btn('Изменить выдачу', 'editDeviceIssue', d.id) + btn('Отменить выдачу', 'cancelDevice', d.id) : ''}</p>`);
     } catch (err) {
       if (box.isConnected && dlg.open) modal(model, `<p class="error">${esc(err.message)}</p>${btn('Повторить', 'device', id)}`);
     }
+  },
+
+  editDevice(id) {
+    const d = [...data.devices, ...data.issued].find(x => x.id === Number(id));
+    if (!d) return toast('Устройство не найдено');
+    const capacityFields = d.device_type === 'terminal'
+      ? ['human', 'photo', 'card'].map(k =>
+        `<label>${CAPACITY[k]} (300–3000)<input name="${k}" type="number" min="300" max="3000" step="1" value="${esc(d.capacity_device?.[k] ?? '')}"></label>`).join('')
+        + `<label>События<select name="event"><option value="">Не указано</option><option value="150000" ${d.capacity_device?.event === 150000 ? 'selected' : ''}>150000</option></select></label>`
+      : '';
+    mutate('Редактировать устройство', `${field('Модель', 'model', `value="${esc(d.model)}"`)}
+      <label>IP-адрес<input name="ip" type="text" value="${esc(d.ip ?? '')}"></label>${capacityFields}`,
+      'Сохранить', `/devices/redaction_device/${id}`, 'PUT', v => {
+        const body = {model: v.model.trim(), ip: v.ip.trim() || null};
+        if (d.device_type === 'terminal') {
+          const filled = Object.keys(CAPACITY).filter(k => v[k]);
+          if (!filled.length) throw new Error('Укажите хотя бы один параметр вместимости.');
+          body.capacity_device = Object.fromEntries(filled.map(k => [k, Number(v[k])]));
+        }
+        return body;
+      }, () => 'Устройство изменено');
   },
 
   issue: id => mutate('Выдать устройство', locationField
