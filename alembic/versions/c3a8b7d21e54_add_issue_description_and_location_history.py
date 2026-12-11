@@ -30,8 +30,16 @@ def upgrade() -> None:
         sa.Column("changed_by_id", sa.Integer(), nullable=False),
         sa.Column("changed_at", sa.DateTime(), server_default=sa.text("now()"), nullable=False),
         sa.ForeignKeyConstraint(["changed_by_id"], ["UserProfile.id"]),
-        sa.ForeignKeyConstraint(["device_issue_id"], ["device_issues.id"]),
-        sa.ForeignKeyConstraint(["supply_issue_id"], ["supply_issues.id"]),
+        sa.ForeignKeyConstraint(
+            ["device_issue_id"],
+            ["device_issues.id"],
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["supply_issue_id"],
+            ["supply_issues.id"],
+            ondelete="CASCADE",
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
 

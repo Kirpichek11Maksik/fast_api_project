@@ -93,11 +93,11 @@ class IssueLocationHistory(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     device_issue_id: Mapped[int | None] = mapped_column(
-        ForeignKey("device_issues.id"),
+        ForeignKey("device_issues.id", ondelete="CASCADE"),
         nullable=True,
     )
     supply_issue_id: Mapped[int | None] = mapped_column(
-        ForeignKey("supply_issues.id"),
+        ForeignKey("supply_issues.id", ondelete="CASCADE"),
         nullable=True,
     )
     location: Mapped[str] = mapped_column(String(255), nullable=False)

@@ -1,6 +1,6 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from models import DeviceIssue, Devices, Supply, SupplyIssue, UserProfile
+from models import DeviceIssue, Devices, StorageBalanceHistory, Supply, SupplyIssue, UserProfile
 from schema.supply_models import DeviceType, Supply as SupplySchema
 from excepction import SupplyNotFound
 from service.cache_service import CacheServiceSupply
@@ -112,6 +112,11 @@ class SupplyService:
             await self.session.rollback()
             raise ValueError("Нельзя удалить поставку с зарегистрированными устройствами")
 
+        await self.session.execute(
+            update(StorageBalanceHistory)
+            .where(StorageBalanceHistory.supply_id == supply_id)
+            .values(supply_id=None)
+        )
         result = await self.session.execute(delete(Supply).where(Supply.id == supply_id))
         if result.rowcount == 0:
             await self.session.rollback()

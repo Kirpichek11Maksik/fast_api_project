@@ -1,4 +1,4 @@
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import DeviceIssue, Devices, IssueLocationHistory, Supply, SupplyIssue, UserProfile
 from schema.device_models import DeviceSchema
@@ -191,6 +191,11 @@ class IssueService:
             raise ValueError("Устройство не выдано")
 
         device.status = "На складе"
+        await self.session.execute(
+            delete(IssueLocationHistory).where(
+                IssueLocationHistory.device_issue_id == issue.id
+            )
+        )
         await self.session.delete(issue)
         await self.session.commit()
         await self.device_cache.invalidate()
@@ -406,6 +411,11 @@ class IssueService:
         stock_remaining = supply.quantity - issued_before + issue.quantity
         restored_quantity = issue.quantity
         supply_id = supply.id
+        await self.session.execute(
+            delete(IssueLocationHistory).where(
+                IssueLocationHistory.supply_issue_id == issue.id
+            )
+        )
         await self.session.delete(issue)
         await self.session.commit()
         return {

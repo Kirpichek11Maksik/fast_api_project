@@ -220,7 +220,7 @@ const usage = s => {
 };
 
 function deviceTable(list, empty) {
-  return table(['Модель', 'Тип и бренд', 'IP', 'Статус', 'Место', 'Кому выдано', 'Описание', 'Дата выдачи', 'Выдал', 'Действия'], list.map(d => [
+  return table(['Модель', 'Тип и бренд', 'IP', 'Статус', 'Локация', 'Кому выдано', 'Описание', 'Дата выдачи', 'Выдал', 'Действия'], list.map(d => [
     esc(d.model), `${TYPES[d.device_type] || esc(d.device_type)} ${esc(d.brand)}`, esc(d.ip),
     `<span class="${d.status === 'На складе' ? 'ok' : ''}">${esc(d.status)}</span>`,
     esc(d.issue_location), esc(d.issue_fullname), esc(d.issue_description), date(d.issued_at), esc(d.issued_by_username),
@@ -281,14 +281,14 @@ function render() {
     html += `<div class="row">${[['devices', 'Устройства'], ['brackets', 'Кронштейны']].map(([k, v]) =>
       `<button data-act="tab" data-id="${k}" aria-pressed="${k === tab}">${v}</button>`).join('')}</div>`;
     html += tab === 'devices' ? deviceTable(issued, 'Выданных устройств нет.')
-      : bracketStats + '<h2>Записи выдачи</h2>' + table(['Поставка', 'Количество', 'Место', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действия'], brackets.map(b => [
+      : bracketStats + '<h2>Записи выдачи</h2>' + table(['Поставка', 'Количество', 'Локация', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действия'], brackets.map(b => [
         `№${b.supply_id} ${esc(b.brand)}, ${esc(b.supplier)}`, esc(b.quantity), esc(b.location), esc(b.fullname), esc(b.description), date(b.issued_at), esc(b.issued_by_username),
         `<div class="row">${btn('Детали', 'supply', b.supply_id)}${btn('Изменить', 'editBracketIssue', b.id)}${btn('Отменить выдачу', 'cancelBracket', b.id)}</div>`]), 'Выданных кронштейнов нет.');
   }
   main.innerHTML = html;
 }
 
-const locationField = field('Объект / кабинет', 'location', 'maxlength="255" pattern=".*\\S.*"');
+const locationField = field('Организация', 'location', 'maxlength="255" pattern=".*\\S.*"');
 
 const actions = {
   view: id => { view = id; load(); },
@@ -344,7 +344,7 @@ const actions = {
       modal(`Поставка №${id}`, (s ? `<p>${TYPES[s.device_type]} ${esc(s.brand)}, ${esc(s.supplier)}, ${day(s.data_supply)}</p>` : '')
         + stats(bracket ? [['Заказано', d.ordered], ['Выдано', d.issued], ['На складе', d.stock_remaining]]
           : [['Заказано', d.ordered], ['Зарегистрировано', d.registered], ['Выдано', d.issued], ['На складе', d.in_stock], ['Остаток', d.remaining], ['Не зарегистрировано', d.unregistered]])
-        + (bracket ? '<h2>Выдачи</h2>' + table(['Кол-во', 'Место', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действие'], d.issues.map(i =>
+        + (bracket ? '<h2>Выдачи</h2>' + table(['Кол-во', 'Локация', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действие'], d.issues.map(i =>
           [esc(i.quantity), esc(i.location), esc(i.fullname), esc(i.description), date(i.issued_at), esc(i.issued_by_username ?? i.issued_by),
             `<div class="row">${btn('Изменить', 'editBracketIssue', i.id)}${btn('Отменить выдачу', 'cancelBracket', i.id)}</div>`]), 'Выдач нет.') : ''));
     } catch (err) {
@@ -360,7 +360,7 @@ const actions = {
       const d = await api(`/devices/get_device/${encodeURIComponent(model)}`);
       if (!box.isConnected || !dlg.open) return;
       const rows = [['Тип', TYPES[d.device_type]], ['Бренд', d.brand], ['IP', d.ip], ['Поставка', d.supply_id],
-        ['Статус', d.status], ['Место', d.issue_location], ['Кому выдано', d.issue_fullname], ['Описание', d.issue_description],
+        ['Статус', d.status], ['Локация', d.issue_location], ['Кому выдано', d.issue_fullname], ['Описание', d.issue_description],
         ['Дата выдачи', date(d.issued_at)], ['Выдал', d.issued_by_username]];
       if (d.device_type === 'terminal') rows.push(...Object.entries(CAPACITY).map(([k, v]) => [`Вместимость: ${v.toLowerCase()}`, d.capacity_device?.[k]]));
       modal(d.model, rows.map(([k, v]) => `<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('')
@@ -397,11 +397,11 @@ const actions = {
     const location = d?.issue_location || '';
     const description = d?.issue_description || '';
     mutate('Изменить выдачу устройства',
-      `<label>Место выдачи<input name="location" required maxlength="255" value="${esc(location)}"></label>
+      `<label>Локация выдачи<input name="location" required maxlength="255" value="${esc(location)}"></label>
        <label>Описание выдачи<input name="description" maxlength="1000" value="${esc(description)}"></label>`,
       'Сохранить', `/issuance/issued/devices/${id}`, 'PATCH',
       v => ({location: v.location.trim(), description: v.description.trim() || null}),
-      () => 'Место и описание выдачи изменены');
+      () => 'Локация и описание выдачи изменены');
   },
 
   editBracketIssue(id) {
@@ -409,11 +409,11 @@ const actions = {
     const location = b?.location || '';
     const description = b?.description || '';
     mutate('Изменить выдачу кронштейнов',
-      `<label>Место выдачи<input name="location" required maxlength="255" value="${esc(location)}"></label>
+      `<label>Локация выдачи<input name="location" required maxlength="255" value="${esc(location)}"></label>
        <label>Описание выдачи<input name="description" maxlength="1000" value="${esc(description)}"></label>`,
       'Сохранить', `/issuance/issued/brackets/${id}`, 'PATCH',
       v => ({location: v.location.trim(), description: v.description.trim() || null}),
-      () => 'Место и описание выдачи изменены');
+      () => 'Локация и описание выдачи изменены');
   },
 
   cancelDevice: id => mutate('Отменить выдачу?', '<p>Запись о выдаче будет удалена, устройство вернётся на склад. Само устройство останется в учёте.</p>',
