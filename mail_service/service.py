@@ -3,11 +3,10 @@ import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
-
 from faststream.rabbit import RabbitBroker, RabbitQueue
-
 from mail_service.schemas import UserMessageBody
 from mail_service.settings import Settings
+
 
 @dataclass
 class MailService:
@@ -22,10 +21,11 @@ class MailService:
         try:
             await self.send_email(
                 subject=email_body.subject,
-                text=email_body.message,
+                code=email_body.code,
                 to=email_body.user_email,
             )
         except Exception as exception:
+            logger.exception("Failed to send login-code email")
             await self.send_mail_fail_callback(
                 email=email_body.user_email,
                 correlation_id=correlation_id,
@@ -43,7 +43,7 @@ class MailService:
             persist=True,
         )
 
-    async def send_email(self, subject: str, text: str, to: str) -> None:
+    async def send_email(self, subject: str, code: str, to: str) -> None:
         if not self.settings.SMTP_HOST:
             raise RuntimeError("SMTP_HOST is not configured")
         if not self.settings.from_email:
@@ -55,10 +55,10 @@ class MailService:
         email["Subject"] = subject
         email["From"] = self.settings.from_email
         email["To"] = to
-        email.set_content(text)
+        email.set_content(code)
 
         await asyncio.to_thread(self._send_smtp_email, email)
-        print(f"Отправка письма на {to} | Тема: {subject} | Текст: {text}")
+        print(f"Отправка письма на {to} | Тема: {subject}")
 
     def _send_smtp_email(self, email: EmailMessage) -> None:
         context = ssl.create_default_context()

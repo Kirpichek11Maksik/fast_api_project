@@ -4,9 +4,9 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
-
+from schema.auth import CodeAuthLogin, EmailCodeRequest
 from depency import get_auth_service
-from excepction import UserNotCorrectPassword, UserNotFound, YandexEmailMissing
+from excepction import InvalidLoginCode, UserNotCorrectPassword, UserNotFound, YandexEmailMissing
 from service.auth_service import AuthService
 from schema.user import LoginRequestSchema, UserLoginSchema
 
@@ -26,6 +26,25 @@ async def login(
         raise HTTPException(status_code=404, detail="User not found")
     except UserNotCorrectPassword:
         raise HTTPException(status_code=401, detail="Incorrect password")
+
+@router.post("/login_code/send", status_code=202)
+async def send_login_code(
+    body: EmailCodeRequest,
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+):
+    await auth_service.send_login_code(body.email)
+    return {"detail": "Если аккаунт существует, код отправлен на почту"}
+
+
+@router.post("/login_code", response_model=UserLoginSchema)
+async def login_code(
+    body: CodeAuthLogin,
+    auth_service: Annotated[AuthService, Depends(get_auth_service)],
+):
+    try:
+        return await auth_service.auth_code_login(body.email, body.code)
+    except InvalidLoginCode:
+        raise HTTPException(status_code=401, detail="Неверный или просроченный код")
 
 
 @router.get("/login/yandex")

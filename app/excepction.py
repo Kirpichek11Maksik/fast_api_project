@@ -14,11 +14,10 @@ class UserNotCorrectPassword(AppException):
     status_code = 401
     detail = "Неправильный логин или пароль"
 
-class YandexEmailMissing(AppException):
-    status_code = 400
-    detail = "Яндекс не отдал email: включи доступ к почте в настройках приложения"
+class InvalidLoginCode(AppException):
+    status_code = 401
+    detail = "Неверный или просроченный код входа"
 
-    
 class TokenNoCorrect(AppException):
     status_code = 401
     detail = "Токен некорректен"

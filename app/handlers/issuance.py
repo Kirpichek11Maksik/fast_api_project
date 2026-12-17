@@ -8,7 +8,6 @@ from schema.issue_models import (
     DeviceIssueCreateSchema,
     DeviceIssueSchema,
     IssueDetailsUpdateSchema,
-    IssueLocationHistorySchema,
     IssuedBracketSchema,
     SupplyIssueCreateSchema,
 )
@@ -157,30 +156,3 @@ async def update_bracket_issue(
         raise HTTPException(status_code=404, detail="Запись выдачи не найдена")
     return result
 
-
-@router.get(
-    "/issued/devices/{device_id}/location-history",
-    response_model=list[IssueLocationHistorySchema],
-)
-async def get_device_location_history(
-    device_id: int,
-    issuance_serv: Annotated[IssueService, Depends(get_issue_supply)],
-):
-    result = await issuance_serv.get_device_location_history(device_id)
-    if result is None:
-        raise HTTPException(status_code=404, detail="Запись выдачи не найдена")
-    return result
-
-
-@router.get(
-    "/issued/brackets/{issue_id}/location-history",
-    response_model=list[IssueLocationHistorySchema],
-)
-async def get_bracket_location_history(
-    issue_id: int,
-    issuance_serv: Annotated[IssueService, Depends(get_issue_supply)],
-):
-    result = await issuance_serv.get_bracket_location_history(issue_id)
-    if result is None:
-        raise HTTPException(status_code=404, detail="Запись выдачи не найдена")
-    return result

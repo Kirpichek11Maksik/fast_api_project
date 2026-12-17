@@ -15,10 +15,8 @@ from service.issuance_service import IssueService
 from service.payment_service import PaymentService
 from service.balance_service import BalanceService
 from excepction import TokenHasExpired, TokenNoCorrect
+from infrastructure.database.accessor import get_db
 
-async def get_db():
-    async with SessionLocal() as session:
-        yield session
 
 async def get_email_client():
     return MailClient(settings = Settings())

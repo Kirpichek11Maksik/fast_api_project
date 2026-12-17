@@ -55,6 +55,7 @@ class UserProfile(Base):
     password: Mapped[str] = mapped_column(nullable=True)
     email: Mapped[str] = mapped_column(nullable=False, unique=True)
     yandex_access_token: Mapped[str] = mapped_column(nullable=True, unique=True)
+    login_code: Mapped[str | None] = mapped_column(String(6), nullable=True)
 
 
 class SupplyIssue(Base):
@@ -86,24 +87,6 @@ class DeviceIssue(Base):
     description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"), nullable=False)
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
-
-
-class IssueLocationHistory(Base):
-    __tablename__ = "issue_location_history"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    device_issue_id: Mapped[int | None] = mapped_column(
-        ForeignKey("device_issues.id", ondelete="CASCADE"),
-        nullable=True,
-    )
-    supply_issue_id: Mapped[int | None] = mapped_column(
-        ForeignKey("supply_issues.id", ondelete="CASCADE"),
-        nullable=True,
-    )
-    location: Mapped[str] = mapped_column(String(255), nullable=False)
-    changed_by_id: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
-    changed_at: Mapped[datetime] = mapped_column(server_default=func.now())
-
 
 class StorageBalance(Base):
     __tablename__ = "storage_balance"

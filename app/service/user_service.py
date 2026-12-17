@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import UserProfile
 from excepction import UserNotNew
@@ -17,7 +17,6 @@ class UserService:
         await self.session.commit()
         await self.session.refresh(user)
         return user
-
 
     async def yandex_create_user(self, username: str, password: str | None = None, email: str | None = None, yandex_access_token: str | None = None) -> UserProfile:
             validate_username = await self.session.scalar(select(UserProfile).where(UserProfile.username == username))
@@ -40,6 +39,14 @@ class UserService:
         )
     async def get_user_by_email(self, email: str) -> UserProfile | None:
         return await self.session.scalar(
-        select(UserProfile).where(UserProfile.email == email)
-    )
+            select(UserProfile).where(func.lower(UserProfile.email) == email.strip().lower())
+        )
+
+    async def set_login_code(self, user: UserProfile, code: str) -> None:
+        user.login_code = code
+        await self.session.commit()
+
+    async def clear_login_code(self, user: UserProfile) -> None:
+        user.login_code = None
+        await self.session.commit()
 

@@ -6,55 +6,75 @@
 <title>Учёт оборудования</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&family=Unbounded:wght@600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#40190f;--panel:#252327;--line:#753629;--text:#fff6f4;--muted:#d3c0bc;--accent:#cf4930;--ok:#9be896;--bad:#ffb4aa}
+:root{color-scheme:light;--bg:#f9eeec;--panel:#fff;--line:#ecdbd7;--soft:#f1e2df;--text:#2a1815;--muted:#756361;--accent:#a23e2e;--side:#7f2c1f;--ok:#2f7d52;--bad:#b3261e}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Golos Text","Segoe UI",system-ui,sans-serif}
-header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--line)}
-header b{margin-right:auto;font-size:17px}
-main{max-width:1200px;margin:auto;padding:24px}
-h1{font-size:28px;margin:0 0 16px}h2{font-size:19px;margin:28px 0 10px}
-button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 12px;background:var(--panel)}
-button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}
-.primary,[aria-current=page],[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-:focus-visible{outline:3px solid #ffc09f;outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-table{width:100%;border-collapse:collapse;background:var(--panel)}
-th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
-th{color:var(--muted);font-weight:600}
-td .row{margin:0}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
-.stats div{background:var(--panel);padding:14px}.stats strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}
-.muted{color:var(--muted)}.ok{color:var(--ok)}.error{color:var(--bad)}
-.bar{display:flex;height:6px;width:130px;background:var(--line);margin-top:5px}.bar i{background:var(--accent)}.bar u{background:var(--ok)}
-dialog{width:min(560px,94vw);max-height:90vh;color:var(--text);background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:22px}
-dialog::backdrop{background:#1a080acc}
-label{display:block;margin-bottom:12px}label input,label select{display:block;width:100%;margin-top:4px;background:var(--bg)}
-.auth{max-width:380px;margin:6vh auto}
-#toast{position:fixed;right:16px;bottom:16px;max-width:90vw;background:var(--panel);border:1px solid var(--ok);padding:12px 16px;border-radius:8px}
-#toast:empty{display:none}
-@media(max-width:700px){main,header{padding:14px}thead{display:none}table,tbody,tr,td{display:block}tr{border-bottom:3px solid var(--accent)}td{display:grid;grid-template-columns:38% 1fr;gap:8px}td:before{content:attr(data-label);color:var(--muted)}}
-@media(min-width:701px){
-header{position:fixed;inset:0 auto 0 0;width:220px;background:#872b1f;display:flex;flex-direction:column;align-items:stretch;padding:18px 8px;border:0;overflow:auto}
-header b{margin:0 12px 16px}
-header nav.row{flex-direction:column;align-items:stretch}
-header>button{margin-top:auto}
-header:not([hidden])~main{margin-left:220px;max-width:none}
-}
-header button{display:flex;gap:12px;align-items:center;background:none;border:0;color:#ffd5cd;font-weight:600;padding:11px 14px;border-radius:8px}
-header button[aria-current=page]{background:#b53d29;color:#fff}
-header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+main{max-width:1400px;margin:auto;padding:24px}
 h1,.card strong,.stats strong{font-family:Unbounded,"Golos Text",sans-serif}
-h1{font-size:24px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-.card,.box,.stats{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.card{padding:20px}.card strong{display:block;font-size:30px;margin:4px 0 14px}
-.stats{overflow:hidden;gap:1px;background:var(--line)}
-.box{overflow:hidden}table{background:none}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#ff9c8c;background:#40190f}
-.split{display:flex;height:9px;gap:2px;background:#45231c;border-radius:5px;overflow:hidden;margin-bottom:12px}
-.legend{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+h1{font-size:24px}h2{font-size:18px;margin:28px 0 12px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 16px;background:var(--panel)}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:wait}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:focus-visible{outline:3px solid #eab14d;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+td .row{margin:0;gap:6px}td button{padding:4px 10px;font-size:13px}
+.row:has(>[aria-pressed]){display:inline-flex;gap:2px;padding:4px;background:var(--soft);border-radius:10px}
+[aria-pressed]{border:0;background:none;color:var(--muted)}
+[aria-pressed=true]{background:#fff;color:var(--text);box-shadow:0 1px 4px #2a181522}
+
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;background:var(--side);color:#fff}
+header b{margin-right:auto;font-size:17px}
+header button{display:flex;gap:12px;align-items:center;background:none;border:0;color:#dcb4ad;padding:10px 14px}
+header button:hover{color:#fff}
+header button[aria-current=page]{background:var(--accent);color:#fff}
+header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7}
+@media(min-width:701px){
+header{position:fixed;inset:0 auto 0 0;width:216px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:22px 8px;overflow:auto}
+header b{margin:0 12px 18px}
+header nav.row{flex-direction:column;align-items:stretch;gap:4px}
+header>button{margin-top:auto}
+header:not([hidden])~main{margin-left:216px;max-width:none}
+}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card,.box,.stats{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.card{padding:20px}
+.card strong{display:block;font-size:30px;margin:4px 0 16px}
+.split{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--soft);margin-bottom:12px}
+.legend{display:flex;gap:10px;align-items:center;padding:8px 0}
+.legend+.legend{border-top:1px solid var(--line)}
 .legend span:nth-child(2){margin-right:auto}.legend i{width:10px;height:10px;border-radius:3px}
-.bar{height:8px;border-radius:4px;overflow:hidden;background:#45231c}.bar i{background:#e0533a}.bar u{background:#3fae6e}
+
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px 20px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+.bar{display:flex;width:140px;height:8px;border-radius:4px;overflow:hidden;background:var(--soft);margin-top:5px}
+.bar i{background:var(--accent)}.bar u{background:#eab14d}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line)}
+.stats div{background:var(--panel);padding:16px 20px}
+.stats strong{display:block;font-size:26px}
+.stats+.box{margin-top:12px}
+.muted{color:var(--muted)}.ok{color:var(--ok)}.error{color:var(--bad)}
+
+dialog{width:min(520px,94vw);max-height:90vh;color:var(--text);background:var(--panel);border:0;border-radius:14px;padding:22px}
+dialog::backdrop{background:#2a181580}
+dialog h2{font-size:19px}
+dialog form>p:not([role]){background:var(--soft);border-radius:10px;padding:12px 16px}
+dialog form>.row:last-child{flex-direction:row-reverse;justify-content:flex-start;border-top:1px solid var(--line);margin:0 -22px -8px;padding:14px 22px 0}
+label{display:block;margin-bottom:14px;font-weight:600}
+label input,label select{display:block;width:100%;margin-top:6px;font-weight:400;padding:10px 12px}
+.auth{max-width:420px;margin:8vh auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px}
+.auth h1{font-size:19px;margin-top:0}
+#toast{position:fixed;right:16px;bottom:16px;max-width:90vw;background:var(--text);color:#fff;padding:12px 18px;border-radius:10px}
+#toast:empty{display:none}
+@media(max-width:700px){
+main{padding:14px}thead{display:none}table,tbody,tr,td{display:block}
+tr{border-bottom:3px solid var(--soft)}
+td{display:grid;grid-template-columns:38% 1fr;gap:8px;padding:9px 14px}
+td:before{content:attr(data-label);color:var(--muted)}
+}
 </style>
 </head>
 <body>
@@ -247,7 +267,7 @@ function render() {
   const bracketStats = stats([['Получено', stock.total_received], ['Выдано', stock.total_issued], ['Доступно', stock.available]]);
   if (view === 'overview') {
     const unpaid = supplies.filter(s => s.status_payment !== 'Оплачен');
-    const RED = '#e0533a', AMBER = '#d99a1e', GREEN = '#3fae6e';
+    const RED = '#4f439c', AMBER = '#eab14d', GREEN = '#a23e2e';
     const paid = supplies.length - unpaid.length, out = devices.filter(d => d.status === 'Выдан').length;
     html += `<p class="muted">Данные обновлены в ${data.at.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'})}</p><div class="cards">`
       + card('Поставок', supplies.length, [['Оплачены', paid, GREEN], ['Не оплачены', unpaid.length, AMBER]])

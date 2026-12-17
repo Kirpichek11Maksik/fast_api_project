@@ -5,15 +5,14 @@ import aio_pika
 
 from mail_service.settings import Settings
 
-
 class MailClient:
     def __init__(self, settings: Settings):
         self.settings = settings
 
-    async def send_email_task(self, subject: str, text: str, to: str) -> None:
+    async def send_email_task(self, subject: str, code: str, to: str) -> None:
         email_body = {
             "subject": subject,
-            "message": text,
+            "code": code,
             "user_email": to,
         }
         connection = await aio_pika.connect_robust(self.settings.AMQP_URL)

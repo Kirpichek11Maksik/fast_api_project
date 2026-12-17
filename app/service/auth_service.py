@@ -8,21 +8,18 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parent.parent.parent / ".local.env")
 
 import jwt
-
 from client.mail import MailClient
 from client.yandex import YandexClient
-from excepction import UserNotCorrectPassword, UserNotFound, YandexEmailMissing
+from excepction import InvalidLoginCode, UserNotCorrectPassword, UserNotFound, YandexEmailMissing
 from schema.user import UserLoginSchema
 from service.user_service import UserService
 from setting import Settings
 
 settings = Settings()
 SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY environment variable is required")
-
 
 class AuthService:
+
     def __init__(self, user_service: UserService, mail_client: MailClient):
         self.user_service = user_service
         self.settings = settings
@@ -40,6 +37,39 @@ class AuthService:
         return UserLoginSchema(
             user_id=user.id,
             access_token=self.generate_access_token(user.id),
+        )
+
+    async def send_login_code(self, email: str) -> None:
+        user = await self.user_service.get_user_by_email(email)
+        if user is None:
+            return
+
+        recipient_email = user.email
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        await self.user_service.set_login_code(user, code)
+        try:
+            await self.mail_client.send_email_task(
+                subject="Код для входа",
+                code=code,
+                to=recipient_email,
+            )
+        except Exception:
+            await self.user_service.clear_login_code(user)
+            raise
+
+    async def auth_code_login(self, email: str, code: str) -> UserLoginSchema:
+        user = await self.user_service.get_user_by_email(email)
+        if user is None or user.login_code is None:
+            raise InvalidLoginCode
+
+        if not secrets.compare_digest(user.login_code, code):
+            raise InvalidLoginCode
+
+        user_id = user.id
+        await self.user_service.clear_login_code(user)
+        return UserLoginSchema(
+            user_id=user_id,
+            access_token=self.generate_access_token(user_id),
         )
 
     async def register(self, username: str, password: str, email: str) -> UserLoginSchema:

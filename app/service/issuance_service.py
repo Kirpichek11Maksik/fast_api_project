@@ -1,8 +1,8 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from models import DeviceIssue, Devices, IssueLocationHistory, Supply, SupplyIssue, UserProfile
+from models import DeviceIssue, Devices, Supply, SupplyIssue, UserProfile
 from schema.device_models import DeviceSchema
-from schema.issue_models import IssueLocationHistorySchema, IssuedBracketSchema
+from schema.issue_models import IssuedBracketSchema
 from schema.supply_models import DeviceType
 from excepction import DeviceNotFound, SupplyNotFound
 from service.cache_service import CacheServiceDevice
@@ -64,13 +64,6 @@ class IssueService:
         )
         self.session.add(issue)
         await self.session.flush()
-        self.session.add(
-            IssueLocationHistory(
-                supply_issue_id=issue.id,
-                location=location,
-                changed_by_id=user_id,
-            )
-        )
         await self.session.commit()
         await self.session.refresh(issue)
 
@@ -139,13 +132,6 @@ class IssueService:
         device.status = "Выдан"
         self.session.add(issue)
         await self.session.flush()
-        self.session.add(
-            IssueLocationHistory(
-                device_issue_id=issue.id,
-                location=location,
-                changed_by_id=user_id,
-            )
-        )
         await self.session.commit()
         await self.session.refresh(issue)
         await self.device_cache.invalidate()
@@ -191,11 +177,6 @@ class IssueService:
             raise ValueError("Устройство не выдано")
 
         device.status = "На складе"
-        await self.session.execute(
-            delete(IssueLocationHistory).where(
-                IssueLocationHistory.device_issue_id == issue.id
-            )
-        )
         await self.session.delete(issue)
         await self.session.commit()
         await self.device_cache.invalidate()
@@ -256,13 +237,7 @@ class IssueService:
                 raise ValueError("Длина места не должна превышать 255 символов")
             if location != issue.location:
                 issue.location = location
-                self.session.add(
-                    IssueLocationHistory(
-                        device_issue_id=issue.id,
-                        location=location,
-                        changed_by_id=user_id,
-                    )
-                )
+
         if "description" in changes:
             description = changes["description"]
             if description is not None:
@@ -302,13 +277,6 @@ class IssueService:
                 raise ValueError("Длина места не должна превышать 255 символов")
             if location != issue.location:
                 issue.location = location
-                self.session.add(
-                    IssueLocationHistory(
-                        supply_issue_id=issue.id,
-                        location=location,
-                        changed_by_id=user_id,
-                    )
-                )
         if "description" in changes:
             description = changes["description"]
             if description is not None:
@@ -319,73 +287,6 @@ class IssueService:
 
         await self.session.commit()
         return {"id": issue.id, "location": issue.location, "description": issue.description}
-
-    async def get_device_location_history(
-        self,
-        device_id: int,
-    ) -> list[IssueLocationHistorySchema] | None:
-        issue_id = await self.session.scalar(
-            select(DeviceIssue.id).where(DeviceIssue.device_id == device_id)
-        )
-        if issue_id is None:
-            return None
-        rows = (
-            await self.session.execute(
-                select(IssueLocationHistory, UserProfile.username)
-                .outerjoin(
-                    UserProfile,
-                    UserProfile.id == IssueLocationHistory.changed_by_id,
-                )
-                .where(IssueLocationHistory.device_issue_id == issue_id)
-                .order_by(IssueLocationHistory.changed_at, IssueLocationHistory.id)
-            )
-        ).all()
-        return [
-            IssueLocationHistorySchema(
-                id=history.id,
-                location=history.location,
-                changed_by_id=history.changed_by_id,
-                changed_by_username=username,
-                changed_at=history.changed_at,
-            )
-            for history, username in rows
-        ]
-
-    async def get_bracket_location_history(
-        self,
-        issue_id: int,
-    ) -> list[IssueLocationHistorySchema] | None:
-        is_bracket_issue = await self.session.scalar(
-            select(SupplyIssue.id)
-            .join(Supply, Supply.id == SupplyIssue.supply_id)
-            .where(
-                SupplyIssue.id == issue_id,
-                Supply.device_type == DeviceType.BRACKET.value,
-            )
-        )
-        if is_bracket_issue is None:
-            return None
-        rows = (
-            await self.session.execute(
-                select(IssueLocationHistory, UserProfile.username)
-                .outerjoin(
-                    UserProfile,
-                    UserProfile.id == IssueLocationHistory.changed_by_id,
-                )
-                .where(IssueLocationHistory.supply_issue_id == issue_id)
-                .order_by(IssueLocationHistory.changed_at, IssueLocationHistory.id)
-            )
-        ).all()
-        return [
-            IssueLocationHistorySchema(
-                id=history.id,
-                location=history.location,
-                changed_by_id=history.changed_by_id,
-                changed_by_username=username,
-                changed_at=history.changed_at,
-            )
-            for history, username in rows
-        ]
 
     async def cancel_bracket_issue(self, issue_id: int) -> dict[str, int] | None:
         issue = await self.session.scalar(
@@ -411,11 +312,6 @@ class IssueService:
         stock_remaining = supply.quantity - issued_before + issue.quantity
         restored_quantity = issue.quantity
         supply_id = supply.id
-        await self.session.execute(
-            delete(IssueLocationHistory).where(
-                IssueLocationHistory.supply_issue_id == issue.id
-            )
-        )
         await self.session.delete(issue)
         await self.session.commit()
         return {

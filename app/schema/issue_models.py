@@ -84,12 +84,3 @@ class IssueDetailsUpdateSchema(BaseModel):
             return None
         value = value.strip()
         return value or None
-
-
-class IssueLocationHistorySchema(BaseModel):
-    id: int
-    location: str
-    changed_by_id: int | None
-    changed_by_username: str | None
-    changed_at: datetime
-    
