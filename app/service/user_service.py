@@ -9,9 +9,6 @@ class UserService:
     
 
     async def create_user(self, username: str, password: str, email: str | None = None,) -> UserProfile:
-        validate_username = await self.session.scalar(select(UserProfile).where(UserProfile.username == username))
-        if validate_username is not None:
-            raise UserNotNew
         user = UserProfile(username=username, password=password, email=email)
         self.session.add(user)
         await self.session.commit()
@@ -19,9 +16,6 @@ class UserService:
         return user
 
     async def yandex_create_user(self, username: str, password: str | None = None, email: str | None = None, yandex_access_token: str | None = None) -> UserProfile:
-            validate_username = await self.session.scalar(select(UserProfile).where(UserProfile.username == username))
-            if validate_username is not None:
-                raise UserNotNew
             user = UserProfile(username=username, password=password, email=email, yandex_access_token=yandex_access_token)
             self.session.add(user)
             await self.session.commit()

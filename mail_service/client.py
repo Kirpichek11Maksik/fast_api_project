@@ -18,7 +18,7 @@ class MailClient:
         connection = await aio_pika.connect_robust(self.settings.AMQP_URL)
         async with connection:
             channel = await connection.channel()
-            await channel.declare_queue("emai_queue", durable=True)
+            await channel.declare_queue("email_queue", durable=True)
             message = aio_pika.Message(
                 body=json.dumps(email_body).encode(),
                 correlation_id=str(uuid.uuid4()),
@@ -26,5 +26,5 @@ class MailClient:
             )
             await channel.default_exchange.publish(
                 message,
-                routing_key="emai_queue",
+                routing_key="email_queue",
             )

@@ -35,7 +35,7 @@ class SupplyService:
             issues = (
                 await self.session.execute(
                     select(SupplyIssue, UserProfile.username)
-                    .outerjoin(UserProfile, UserProfile.id == SupplyIssue.issued_by)
+                    .outerjoin(UserProfile, UserProfile.id == SupplyIssue.issued_by_user_id)
                     .where(SupplyIssue.supply_id == supply_id)
                     .order_by(SupplyIssue.issued_at.desc(), SupplyIssue.id.desc())
                 )
@@ -53,7 +53,7 @@ class SupplyService:
                         "location": issue.location,
                         "fullname": issue.fullname,
                         "description": issue.description,
-                        "issued_by": issue.issued_by,
+                        "issued_by_user_id": issue.issued_by_user_id,
                         "issued_by_username": username,
                         "issued_at": issue.issued_at,
                     }

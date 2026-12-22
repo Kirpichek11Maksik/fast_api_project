@@ -42,7 +42,7 @@ class DeviceService:
                 "issue_fullname": issue.fullname if issue else None,
                 "issue_description": issue.description if issue else None,
                 "issued_at": issue.issued_at if issue else None,
-                "issued_by_id": issue.issued_by if issue else None,
+                "issued_by_user_id": issue.issued_by if issue else None,
                 "issued_by_username": username,
             }
         )
@@ -106,6 +106,7 @@ class DeviceService:
         
         self.session.add(device)        
         await self.session.commit()
+        await self.session.refresh(device)
         await self.cached_device.invalidate()
         return device
 
@@ -156,6 +157,7 @@ class DeviceService:
             )
 
         await self.session.commit()
+        await self.session.refresh(device)
         await self.cached_device.invalidate()
         return device
 

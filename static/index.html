@@ -126,7 +126,7 @@ async function api(path, method = 'GET', body) {
     throw new Error('Нет связи с сервером. Проверьте сеть и повторите.');
   }
   const json = await res.json().catch(() => null);
-  if (res.status === 401 && token && path !== '/auth/login') {
+  if (res.status === 401 && token && !['/auth/auth_email_password', '/auth/auth_code'].includes(path)) {
     logout('Сессия истекла. Войдите снова.');
     throw new Error('Сессия истекла.');
   }
@@ -145,24 +145,53 @@ function logout(message) {
   showAuth(message);
 }
 
-function showAuth(message = '', register = false) {
+function showAuth(message = '', register = false, codeLogin = false) {
   $('#top').hidden = true;
   main.innerHTML = `<form class="auth"><h1>${register ? 'Регистрация' : 'Учёт оборудования'}</h1>
     ${register ? field('Логин', 'username', 'autocomplete="username"') + field('Email', 'email', 'type="email"')
-      : field('Email или логин', 'identifier', 'autocomplete="username"')}
-    ${field('Пароль', 'password', 'type="password"')}
+      : field('Email', 'email', 'type="email" autocomplete="email"')}
+    ${register || !codeLogin ? field('Пароль', 'password', 'type="password"')
+      : field('Код из письма', 'code', 'inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"')}
     <p class="error" role="alert">${esc(message || ' ')}</p>
-    <div class="row"><button class="primary">${register ? 'Создать аккаунт' : 'Войти'}</button>
+    <p class="muted" id="auth-status" role="status" hidden></p>
+    <div class="row"><button class="primary">${register ? 'Создать аккаунт' : codeLogin ? 'Войти по коду' : 'Войти'}</button>
     <button type="button" id="swap">${register ? 'Ко входу' : 'Регистрация'}</button>
-    <button type="button" id="yandex">Войти через Яндекс</button></div></form>`;
+    ${!register ? `<button type="button" id="code-mode">${codeLogin ? 'Войти по паролю' : 'Войти по коду'}</button>` : ''}
+    ${codeLogin ? '<button type="button" id="send-code">Отправить код</button>' : ''}
+    ${!register ? '<button type="button" id="yandex">Войти через Яндекс</button>' : ''}</div></form>`;
   $('#swap').onclick = () => showAuth('', !register);
-  $('#yandex').onclick = () => location.assign('/auth/login/yandex');
+  if (!register) {
+    $('#code-mode').onclick = () => showAuth('', false, !codeLogin);
+    $('#yandex').onclick = () => location.assign('/auth/login/yandex');
+  }
   const form = main.querySelector('form');
   form.onsubmit = e => submit(e, async values => {
-    const res = await api(register ? '/user/create_user' : '/auth/login', 'POST', values);
+    const path = register ? '/user/create_user' : codeLogin ? '/auth/auth_code' : '/auth/auth_email_password';
+    const res = await api(path, 'POST', values);
     localStorage.setItem(KEY, res.access_token);
     load();
   });
+  if (codeLogin) {
+    $('#send-code').onclick = async event => {
+      const email = form.elements.email;
+      if (!email.reportValidity()) return;
+      const button = event.currentTarget;
+      const error = form.querySelector('[role="alert"]');
+      const status = form.querySelector('#auth-status');
+      button.disabled = true;
+      error.textContent = '';
+      status.hidden = true;
+      try {
+        const result = await api('/auth/auth_code/send', 'POST', {email: email.value});
+        status.textContent = result.detail;
+        status.hidden = false;
+      } catch (err) {
+        error.textContent = err.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  }
 }
 
 async function submit(e, action) {
@@ -364,7 +393,7 @@ const actions = {
         + stats(bracket ? [['Заказано', d.ordered], ['Выдано', d.issued], ['На складе', d.stock_remaining]]
           : [['Заказано', d.ordered], ['Зарегистрировано', d.registered], ['Выдано', d.issued], ['На складе', d.in_stock], ['Остаток', d.remaining], ['Не зарегистрировано', d.unregistered]])
         + (bracket ? '<h2>Выдачи</h2>' + table(['Кол-во', 'Локация', 'Кому выдано', 'Описание', 'Дата', 'Выдал', 'Действие'], d.issues.map(i =>
-          [esc(i.quantity), esc(i.location), esc(i.fullname), esc(i.description), date(i.issued_at), esc(i.issued_by_username ?? i.issued_by),
+          [esc(i.quantity), esc(i.location), esc(i.fullname), esc(i.description), date(i.issued_at), esc(i.issued_by_username ?? i.issued_by_user_id),
             `<div class="row">${btn('Изменить', 'editBracketIssue', i.id)}${btn('Отменить выдачу', 'cancelBracket', i.id)}</div>`]), 'Выдач нет.') : ''));
     } catch (err) {
       if (box.isConnected && dlg.open) modal(`Поставка №${id}`, `<p class="error">${esc(err.message)}</p>${btn('Повторить', 'supply', id)}`);

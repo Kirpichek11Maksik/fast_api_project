@@ -1,10 +1,11 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from excepction import DeviceNotFound, IssuanceConflict, SupplyNotFound
 from models import DeviceIssue, Devices, Supply, SupplyIssue, UserProfile
 from schema.device_models import DeviceSchema
 from schema.issue_models import IssuedBracketSchema
 from schema.supply_models import DeviceType
-from excepction import DeviceNotFound, SupplyNotFound
 from service.cache_service import CacheServiceDevice
 
 
@@ -22,36 +23,18 @@ class IssueService:
         fullname: str,
         description: str | None,
     ) -> dict:
-        if quantity <= 0:
-            raise ValueError("Количество выдаваемых кронштейнов должно быть больше нуля")
-        location = location.strip()
-        if not location:
-            raise ValueError("Укажите локацию выдачи")
-        if len(location) > 255:
-            raise ValueError("Длина локации не должна превышать 255 символов")
-        fullname = fullname.strip()
-        if not fullname:
-            raise ValueError("Укажите, кому выдаются кронштейны")
-        if len(fullname) > 255:
-            raise ValueError("Длина имени получателя не должна превышать 255 символов")
-        if description is not None:
-            description = description.strip()
-            if len(description) > 1000:
-                raise ValueError("Длина описания не должна превышать 1000 символов")
-            description = description or None
-
         supply = await self.session.scalar(
             select(Supply).where(Supply.id == supply_id).with_for_update()
         )
         if supply is None:
             raise SupplyNotFound
         if supply.device_type != DeviceType.BRACKET.value:
-            raise ValueError("Журнал выдачи доступен только для кронштейнов")
+            raise IssuanceConflict
 
         issued_before = await self._get_issued_quantity(supply_id)
         stock_remaining = supply.quantity - issued_before
         if quantity > stock_remaining:
-            raise ValueError("Нельзя выдать больше кронштейнов, чем есть на складе")
+            raise IssuanceConflict
 
         ordered = supply.quantity
         issue = SupplyIssue(
@@ -60,10 +43,9 @@ class IssueService:
             location=location,
             fullname=fullname,
             description=description,
-            issued_by=user_id,
+            issued_by_user_id=user_id,
         )
         self.session.add(issue)
-        await self.session.flush()
         await self.session.commit()
         await self.session.refresh(issue)
 
@@ -75,7 +57,7 @@ class IssueService:
             "location": issue.location,
             "fullname": issue.fullname,
             "description": issue.description,
-            "issued_by": issue.issued_by,
+            "issued_by_user_id": issue.issued_by_user_id,
             "issued_at": issue.issued_at,
             "ordered": ordered,
             "issued": issued,
@@ -90,37 +72,19 @@ class IssueService:
         fullname: str,
         description: str | None,
     ) -> DeviceIssue:
-        location = location.strip()
-        if not location:
-            raise ValueError("Укажите локацию выдачи")
-        if len(location) > 255:
-            raise ValueError("Длина локации не должна превышать 255 символов")
-        fullname = fullname.strip()
-        if not fullname:
-            raise ValueError("Укажите, кому выдаётся устройство")
-        if len(fullname) > 255:
-            raise ValueError("Длина имени получателя не должна превышать 255 символов")
-        if description is not None:
-            description = description.strip()
-            if len(description) > 1000:
-                raise ValueError("Длина описания не должна превышать 1000 символов")
-            description = description or None
-
         device = await self.session.scalar(
             select(Devices).where(Devices.id == device_id).with_for_update()
         )
         if device is None:
             raise DeviceNotFound
-        if device.device_type == DeviceType.BRACKET.value:
-            raise ValueError("Кронштейны выдаются по количеству, а не по устройствам")
-        if device.status != "На складе":
-            raise ValueError("Устройство уже выдано")
+        if device.device_type == DeviceType.BRACKET.value or device.status != "На складе":
+            raise IssuanceConflict
 
-        existing_issue = await self.session.scalar(
-            select(DeviceIssue.id).where(DeviceIssue.device_id == device_id)
+        issue = await self.session.scalar(
+            select(DeviceIssue).where(DeviceIssue.device_id == device_id)
         )
-        if existing_issue is not None:
-            raise ValueError("Устройство уже выдано")
+        if issue is not None:
+            raise IssuanceConflict
 
         issue = DeviceIssue(
             device_id=device_id,
@@ -131,7 +95,6 @@ class IssueService:
         )
         device.status = "Выдан"
         self.session.add(issue)
-        await self.session.flush()
         await self.session.commit()
         await self.session.refresh(issue)
         await self.device_cache.invalidate()
@@ -153,7 +116,7 @@ class IssueService:
                     "issue_fullname": issue.fullname,
                     "issue_description": issue.description,
                     "issued_at": issue.issued_at,
-                    "issued_by_id": issue.issued_by,
+                    "issued_by_user_id": issue.issued_by,
                     "issued_by_username": username,
                 }
             )
@@ -174,7 +137,7 @@ class IssueService:
         )
         if issue is None:
             await self.session.rollback()
-            raise ValueError("Устройство не выдано")
+            raise IssuanceConflict
 
         device.status = "На складе"
         await self.session.delete(issue)
@@ -192,7 +155,7 @@ class IssueService:
                     UserProfile.username,
                 )
                 .join(Supply, Supply.id == SupplyIssue.supply_id)
-                .outerjoin(UserProfile, UserProfile.id == SupplyIssue.issued_by)
+                .outerjoin(UserProfile, UserProfile.id == SupplyIssue.issued_by_user_id)
                 .where(Supply.device_type == DeviceType.BRACKET.value)
                 .order_by(SupplyIssue.issued_at.desc(), SupplyIssue.id.desc())
             )
@@ -207,7 +170,7 @@ class IssueService:
                 location=issue.location,
                 fullname=issue.fullname,
                 description=issue.description,
-                issued_by_id=issue.issued_by,
+                issued_by_user_id=issue.issued_by_user_id,
                 issued_by_username=username,
                 issued_at=issue.issued_at,
             )
@@ -229,26 +192,17 @@ class IssueService:
             return None
 
         if "location" in changes:
-            location = changes["location"]
-            if not isinstance(location, str) or not location.strip():
-                raise ValueError("Место не может быть пустым")
-            location = location.strip()
-            if len(location) > 255:
-                raise ValueError("Длина места не должна превышать 255 символов")
-            if location != issue.location:
-                issue.location = location
-
+            issue.location = changes["location"]
         if "description" in changes:
-            description = changes["description"]
-            if description is not None:
-                description = description.strip()
-                if len(description) > 1000:
-                    raise ValueError("Длина описания не должна превышать 1000 символов")
-            issue.description = description or None
+            issue.description = changes["description"]
 
         await self.session.commit()
         await self.device_cache.invalidate()
-        return {"id": issue.id, "location": issue.location, "description": issue.description}
+        return {
+            "id": issue.id,
+            "location": issue.location,
+            "description": issue.description,
+        }
 
     async def update_bracket_issue_details(
         self,
@@ -269,24 +223,16 @@ class IssueService:
             return None
 
         if "location" in changes:
-            location = changes["location"]
-            if not isinstance(location, str) or not location.strip():
-                raise ValueError("Место не может быть пустым")
-            location = location.strip()
-            if len(location) > 255:
-                raise ValueError("Длина места не должна превышать 255 символов")
-            if location != issue.location:
-                issue.location = location
+            issue.location = changes["location"]
         if "description" in changes:
-            description = changes["description"]
-            if description is not None:
-                description = description.strip()
-                if len(description) > 1000:
-                    raise ValueError("Длина описания не должна превышать 1000 символов")
-            issue.description = description or None
+            issue.description = changes["description"]
 
         await self.session.commit()
-        return {"id": issue.id, "location": issue.location, "description": issue.description}
+        return {
+            "id": issue.id,
+            "location": issue.location,
+            "description": issue.description,
+        }
 
     async def cancel_bracket_issue(self, issue_id: int) -> dict[str, int] | None:
         issue = await self.session.scalar(
@@ -306,7 +252,7 @@ class IssueService:
             raise SupplyNotFound
         if supply.device_type != DeviceType.BRACKET.value:
             await self.session.rollback()
-            raise ValueError("Запись не относится к выдаче кронштейнов")
+            raise IssuanceConflict
 
         issued_before = await self._get_issued_quantity(supply.id)
         stock_remaining = supply.quantity - issued_before + issue.quantity

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SupplyIssueCreateSchema(BaseModel):
@@ -9,43 +9,10 @@ class SupplyIssueCreateSchema(BaseModel):
     fullname: str = Field(min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
 
-    @field_validator("location", "fullname")
-    @classmethod
-    def strip_issue_text(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Заполните место и получателя выдачи")
-        return value
-
-    @field_validator("description")
-    @classmethod
-    def strip_description(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        value = value.strip()
-        return value or None
-
 class DeviceIssueCreateSchema(BaseModel):
     location: str = Field(min_length=1, max_length=255)
     fullname: str = Field(min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
-
-    @field_validator("location", "fullname")
-    @classmethod
-    def strip_issue_text(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Заполните место и получателя выдачи")
-        return value
-
-    @field_validator("description")
-    @classmethod
-    def strip_description(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        value = value.strip()
-        return value or None
-
 
 class DeviceIssueSchema(BaseModel):
     id: int
@@ -53,7 +20,7 @@ class DeviceIssueSchema(BaseModel):
     location: str | None
     fullname: str | None = None
     description: str | None = None
-    issued_by: int
+    issued_by_user_id: int = Field(validation_alias="issued_by")
     issued_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -68,7 +35,7 @@ class IssuedBracketSchema(BaseModel):
     location: str | None
     fullname: str | None = None
     description: str | None = None
-    issued_by_id: int
+    issued_by_user_id: int
     issued_by_username: str | None
     issued_at: datetime
 
@@ -76,11 +43,3 @@ class IssuedBracketSchema(BaseModel):
 class IssueDetailsUpdateSchema(BaseModel):
     location: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=1000)
-
-    @field_validator("location", "description")
-    @classmethod
-    def strip_text(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        value = value.strip()
-        return value or None

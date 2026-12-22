@@ -14,6 +14,10 @@ class UserNotCorrectPassword(AppException):
     status_code = 401
     detail = "Неправильный логин или пароль"
 
+class EmailAlreadyExistsError(AppException):
+    status_code = 409
+    detail = "Email зарегистрирован используйте другой"
+
 class InvalidLoginCode(AppException):
     status_code = 401
     detail = "Неверный или просроченный код входа"
@@ -36,3 +40,7 @@ class DeviceNotFound(AppException):
 class SupplyNotFound(AppException):
     status_code = 404
     detail = "Поставка не найдена"
+
+class IssuanceConflict(AppException):
+    status_code = 409
+    detail = "Конфликт при выдаче"

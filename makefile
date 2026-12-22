@@ -11,6 +11,8 @@ valid:
 er:
 	docker compose logs -f app
 	
+cd:
+	docker compose logs --tail=100 email_service
 migrate-create:
 	python -m alembic revision --autogenerate -m "$(MIGRATION)"
 
