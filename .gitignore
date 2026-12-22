@@ -14,3 +14,6 @@ fast_api_project/
 *.static
 *.alembic
 static/
+!static/
+static/*
+!static/index.html

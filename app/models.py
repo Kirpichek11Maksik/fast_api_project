@@ -16,7 +16,7 @@ class Devices(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     device_type: Mapped[str]
     brand: Mapped[str]
-    ip = Column(String(15), unique=True, nullable=False)
+    ip = Column(String(15), unique=True, nullable=True)
     model: Mapped[str] = mapped_column(unique=True)
     capacity_device: Mapped[dict] = mapped_column(JSON, nullable=True)
     status: Mapped[str] = mapped_column(
@@ -55,6 +55,7 @@ class UserProfile(Base):
     password: Mapped[str] = mapped_column(nullable=True)
     email: Mapped[str] = mapped_column(nullable=False, unique=True)
     yandex_access_token: Mapped[str] = mapped_column(nullable=True, unique=True)
+    login_code: Mapped[str | None] = mapped_column(String(6), nullable=True)
 
 
 class SupplyIssue(Base):
@@ -67,6 +68,8 @@ class SupplyIssue(Base):
     supply_id: Mapped[int] = mapped_column(ForeignKey("supplies.id"), index=True)
     quantity: Mapped[int]
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fullname: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
@@ -80,6 +83,8 @@ class DeviceIssue(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     device_id: Mapped[int] = mapped_column(ForeignKey("Devices.id"), nullable=False)
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fullname: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"), nullable=False)
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

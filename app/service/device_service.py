@@ -1,9 +1,9 @@
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from excepction import DeviceNotFound
-from models import DeviceIssue, Devices, Supply, SupplyIssue
+from models import DeviceIssue, Devices, Supply, SupplyIssue, UserProfile
 from service.cache_service import CacheServiceDevice
-from schema.device_models import DeviceSchema
+from schema.device_models import DeviceSchema, DeviceUpdateSchema
 from schema.supply_models import DeviceType
 
 
@@ -16,10 +16,36 @@ class DeviceService:
         cached = await self.cached_device.get_devices()
         if cached is not None:
             return cached
-        devices = (await self.session.scalars(select(Devices))).all()
-        result = [DeviceSchema.model_validate(d) for d in devices]
+        rows = (
+            await self.session.execute(
+                select(Devices, DeviceIssue, UserProfile.username)
+                .outerjoin(DeviceIssue, DeviceIssue.device_id == Devices.id)
+                .outerjoin(UserProfile, UserProfile.id == DeviceIssue.issued_by)
+            )
+        ).all()
+        result = [
+            self._device_with_issue_info(device, issue, username)
+            for device, issue, username in rows
+        ]
         await self.cached_device.set_devices(result)
         return result
+
+    @staticmethod
+    def _device_with_issue_info(
+        device: Devices,
+        issue: DeviceIssue | None,
+        username: str | None,
+    ) -> DeviceSchema:
+        return DeviceSchema.model_validate(device).model_copy(
+            update={
+                "issue_location": issue.location if issue else None,
+                "issue_fullname": issue.fullname if issue else None,
+                "issue_description": issue.description if issue else None,
+                "issued_at": issue.issued_at if issue else None,
+                "issued_by_id": issue.issued_by if issue else None,
+                "issued_by_username": username,
+            }
+        )
 
     async def get_bracket_stock(self) -> dict[str, int | str]:
         received_result = await self.session.execute(
@@ -44,10 +70,19 @@ class DeviceService:
             "available": total_received - total_issued,
         }
 
-    async def get_device(self, model: str) -> Devices | None:
-        return await self.session.scalar(
-            select(Devices).where(Devices.model == model)
-        )
+    async def get_device(self, model: str) -> DeviceSchema | None:
+        row = (
+            await self.session.execute(
+                select(Devices, DeviceIssue, UserProfile.username)
+                .outerjoin(DeviceIssue, DeviceIssue.device_id == Devices.id)
+                .outerjoin(UserProfile, UserProfile.id == DeviceIssue.issued_by)
+                .where(Devices.model == model)
+            )
+        ).one_or_none()
+        if row is None:
+            return None
+        device, issue, username = row
+        return self._device_with_issue_info(device, issue, username)
 
     async def create_device(self, device: Devices) -> Devices:
         supply = await self.session.get(Supply, device.supply_id)
@@ -70,6 +105,56 @@ class DeviceService:
             "")
         
         self.session.add(device)        
+        await self.session.commit()
+        await self.cached_device.invalidate()
+        return device
+
+    async def update_device(
+        self,
+        device_id: int,
+        changes: DeviceUpdateSchema,
+    ) -> Devices | None:
+        device = await self.session.scalar(
+            select(Devices).where(Devices.id == device_id).with_for_update()
+        )
+        if device is None:
+            return None
+
+        if changes.model is not None:
+            existing_model = await self.session.scalar(
+                select(Devices.id).where(
+                    Devices.model == changes.model,
+                    Devices.id != device_id,
+                )
+            )
+            if existing_model is not None:
+                raise ValueError("Устройство с такой моделью уже существует")
+            device.model = changes.model
+
+        if "ip" in changes.model_fields_set:
+            ip = str(changes.ip) if changes.ip is not None else None
+            if ip is not None:
+                existing_ip = await self.session.scalar(
+                    select(Devices.id).where(
+                        Devices.ip == ip,
+                        Devices.id != device_id,
+                    )
+                )
+                if existing_ip is not None:
+                    raise ValueError("Устройство с таким IP уже зарегистрировано")
+            device.ip = ip
+
+        if "capacity_device" in changes.model_fields_set:
+            if device.device_type == DeviceType.TERMINAL.value and changes.capacity_device is None:
+                raise ValueError("Для терминала необходимо указать параметры вместимости")
+            if device.device_type == DeviceType.ROUTER.value and changes.capacity_device is not None:
+                raise ValueError("Для роутера нельзя указывать capacity_device")
+            device.capacity_device = (
+                changes.capacity_device.model_dump()
+                if changes.capacity_device is not None
+                else None
+            )
+
         await self.session.commit()
         await self.cached_device.invalidate()
         return device

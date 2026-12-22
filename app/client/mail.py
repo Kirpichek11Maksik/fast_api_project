@@ -11,11 +11,11 @@ class MailClient:
     def __init__(self, settings: Settings):
         self.settings = settings
 
-    async def send_email_task(self, subject: str, text: str, to: str) -> None:
+    async def send_email_task(self, subject: str, code: str, to: str) -> None:
         await self._publish_email(
             {
                 "subject": subject,
-                "message": text,
+                "code": code,
                 "user_email": to,
             },
         )
@@ -24,7 +24,7 @@ class MailClient:
         await self._publish_email(
             {
                 "subject": "Калайсындар",
-                "message": "Салам алейкум",
+                "code": "Салам алейкум",
                 "user_email": to,
             },
             reply_to="callback_mail_queue",

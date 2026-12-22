@@ -1,6 +1,6 @@
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from models import DeviceIssue, Devices, Supply, SupplyIssue
+from models import DeviceIssue, Devices, StorageBalanceHistory, Supply, SupplyIssue, UserProfile
 from schema.supply_models import DeviceType, Supply as SupplySchema
 from excepction import SupplyNotFound
 from service.cache_service import CacheServiceSupply
@@ -33,10 +33,11 @@ class SupplyService:
             )
             issued = issue_result.scalar_one()
             issues = (
-                await self.session.scalars(
-                    select(SupplyIssue)
+                await self.session.execute(
+                    select(SupplyIssue, UserProfile.username)
+                    .outerjoin(UserProfile, UserProfile.id == SupplyIssue.issued_by)
                     .where(SupplyIssue.supply_id == supply_id)
-                    .order_by(SupplyIssue.id)
+                    .order_by(SupplyIssue.issued_at.desc(), SupplyIssue.id.desc())
                 )
             ).all()
             return {
@@ -50,10 +51,13 @@ class SupplyService:
                         "id": issue.id,
                         "quantity": issue.quantity,
                         "location": issue.location,
+                        "fullname": issue.fullname,
+                        "description": issue.description,
                         "issued_by": issue.issued_by,
+                        "issued_by_username": username,
                         "issued_at": issue.issued_at,
                     }
-                    for issue in issues
+                    for issue, username in issues
                 ],
             }
         registered_result = await self.session.execute(
@@ -108,6 +112,11 @@ class SupplyService:
             await self.session.rollback()
             raise ValueError("Нельзя удалить поставку с зарегистрированными устройствами")
 
+        await self.session.execute(
+            update(StorageBalanceHistory)
+            .where(StorageBalanceHistory.supply_id == supply_id)
+            .values(supply_id=None)
+        )
         result = await self.session.execute(delete(Supply).where(Supply.id == supply_id))
         if result.rowcount == 0:
             await self.session.rollback()

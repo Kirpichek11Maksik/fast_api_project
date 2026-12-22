@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends, APIRouter, HTTPException
 from models import Devices
-from schema.device_models import DeviceSchema, DeviceCreateSchema
+from schema.device_models import DeviceSchema, DeviceCreateSchema, DeviceUpdateSchema
 from depency import get_device_service, get_request_user_id
 from service.device_service import DeviceService
 
@@ -33,8 +33,9 @@ async def get_device(model: str, device_repo: Annotated[DeviceService, Depends(g
     return device
 
 
-@router.post("/add_device", response_model=DeviceSchema)
-async def create_device(
+@router.post("/add_device", response_model=DeviceSchema, include_in_schema=False)
+@router.post("/register_device", response_model=DeviceSchema)
+async def register_device(
     device: DeviceCreateSchema,
     device_repo: Annotated[DeviceService, Depends(get_device_service)],
     user_id: int = Depends(get_request_user_id),
@@ -44,6 +45,25 @@ async def create_device(
         return await device_repo.create_device(zxc)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.put(
+    "/redaction_device/{device_id}",
+    response_model=DeviceSchema,
+    dependencies=[Depends(get_request_user_id)],
+)
+async def redaction_device(
+    device_id: int,
+    changes: DeviceUpdateSchema,
+    device_repo: Annotated[DeviceService, Depends(get_device_service)],
+):
+    try:
+        device = await device_repo.update_device(device_id, changes)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error))
+    if device is None:
+        raise HTTPException(status_code=404, detail="Устройство не найдено")
+    return device
 
 
 @router.delete("/delete_device/{model}")

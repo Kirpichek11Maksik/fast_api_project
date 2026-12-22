@@ -25,7 +25,7 @@ class CacheServiceSupply:
         await self.redis.delete(self.KEY)
 
 class CacheServiceDevice:
-    KEY = "devices"
+    KEY = "devices:v2"
     TTL = 60
 
     def __init__(self, redis: Redis):
