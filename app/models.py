@@ -51,7 +51,7 @@ class UserProfile(Base):
     __tablename__ = "UserProfile"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    username: Mapped[str] = mapped_column(nullable=False, unique=True)
+    username: Mapped[str] = mapped_column(nullable=False)
     password: Mapped[str] = mapped_column(nullable=True)
     email: Mapped[str] = mapped_column(nullable=False, unique=True)
     yandex_access_token: Mapped[str] = mapped_column(nullable=True, unique=True)
@@ -70,7 +70,7 @@ class SupplyIssue(Base):
     location: Mapped[str | None] = mapped_column(String(255), nullable=True)
     fullname: Mapped[str | None] = mapped_column(String(255), nullable=True)
     description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
-    issued_by: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
+    issued_by_user_id: Mapped[int] = mapped_column(ForeignKey("UserProfile.id"))
     issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

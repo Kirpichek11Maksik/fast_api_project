@@ -22,5 +22,3 @@ async def handle_email(
 
 
 broker.subscriber(RabbitQueue("email_queue", durable=True))(handle_email)
-broker.subscriber(RabbitQueue("emai_queue", durable=True))(handle_email)
-broker.subscriber(RabbitQueue("mail_queue", durable=True))(handle_email)

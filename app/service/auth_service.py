@@ -10,7 +10,7 @@ load_dotenv(Path(__file__).resolve().parent.parent.parent / ".local.env")
 import jwt
 from client.mail import MailClient
 from client.yandex import YandexClient
-from excepction import InvalidLoginCode, UserNotCorrectPassword, UserNotFound, YandexEmailMissing
+from excepction import EmailAlreadyExistsError, InvalidLoginCode, UserNotCorrectPassword, UserNotFound, YandexEmailMissing
 from schema.user import UserLoginSchema
 from service.user_service import UserService
 from setting import Settings
@@ -26,10 +26,8 @@ class AuthService:
         self.yandex_client = YandexClient()
         self.mail_client = mail_client
 
-    async def login(self, identifier: str, password: str) -> UserLoginSchema:
-        user = await self.user_service.get_user_by_username(identifier)
-        if user is None:
-            user = await self.user_service.get_user_by_email(identifier)
+    async def login(self, email: str, password: str) -> UserLoginSchema:
+        user = await self.user_service.get_user_by_email(email)
         if not user:
             raise UserNotFound
         if user.password != password:
@@ -73,11 +71,14 @@ class AuthService:
         )
 
     async def register(self, username: str, password: str, email: str) -> UserLoginSchema:
+        if await self.user_service.get_user_by_email(email) is not None:
+            raise EmailAlreadyExistsError
+
         user = await self.user_service.create_user(username, password, email)
         return UserLoginSchema(
             user_id=user.id,
             access_token=self.generate_access_token(user.id),
-        )
+            )
 
     def get_user_by_email(self, email: str):
         return self.user_service.get_user_by_email(email=email)

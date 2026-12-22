@@ -6,7 +6,7 @@ class UserLoginSchema(BaseModel):
     access_token: str
 
 class LoginRequestSchema(BaseModel):
-    identifier: str
+    email: str
     password: str
 
 class UserCreateSchema(BaseModel):

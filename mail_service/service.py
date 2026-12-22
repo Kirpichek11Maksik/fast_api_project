@@ -25,7 +25,6 @@ class MailService:
                 to=email_body.user_email,
             )
         except Exception as exception:
-            logger.exception("Failed to send login-code email")
             await self.send_mail_fail_callback(
                 email=email_body.user_email,
                 correlation_id=correlation_id,

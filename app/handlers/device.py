@@ -68,7 +68,7 @@ async def redaction_device(
 
 @router.delete("/delete_device/{model}")
 async def drop_device(model: str, device_repo: Annotated[DeviceService, Depends(get_device_service)],
-                      user_id: int = Depends(get_request_user_id)
+                      login: int = Depends(get_request_user_id)
                       ):
     try:
         if not await device_repo.delete_device(model):

@@ -29,6 +29,20 @@ async def create_supply(
     return await supply_serv.create_supply(zxc)
 
 
+@router.post("/{supply_id}/pay")
+async def pay_supply(
+    supply_id: int,
+    payment_serv: Annotated[PaymentService, Depends(get_payment_service)],
+    user_id: int = Depends(get_request_user_id),
+):
+    try:
+        return await payment_serv.pay_supply(supply_id, user_id)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(error),
+        )
+
 @router.delete("/delete_supply/{supply_id}")
 async def drop_supply(
     supply_id: int,
@@ -45,16 +59,3 @@ async def drop_supply(
     return {"msg": "Удаление успешно"}
 
 
-@router.post("/{supply_id}/pay")
-async def pay_supply(
-    supply_id: int,
-    payment_serv: Annotated[PaymentService, Depends(get_payment_service)],
-    user_id: int = Depends(get_request_user_id),
-):
-    try:
-        return await payment_serv.pay_supply(supply_id, user_id)
-    except ValueError as error:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=str(error),
-        )

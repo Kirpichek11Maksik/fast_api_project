@@ -62,6 +62,6 @@ class DeviceSchema(DeviceBaseSchema):
     issue_fullname: str | None = None
     issue_description: str | None = None
     issued_at: datetime | None = None
-    issued_by_id: int | None = None
+    issued_by_user_id: int | None = None
     issued_by_username: str | None = None
     model_config = ConfigDict(from_attributes=True, extra="ignore")

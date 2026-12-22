@@ -15,19 +15,19 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/login", response_model=UserLoginSchema)
+@router.post("/auth_email_password", response_model=UserLoginSchema)
 async def login(
     body: LoginRequestSchema,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
 ):
     try:
-        return await auth_service.login(body.identifier, body.password)
+        return await auth_service.login(body.email, body.password)
     except UserNotFound:
         raise HTTPException(status_code=404, detail="User not found")
     except UserNotCorrectPassword:
         raise HTTPException(status_code=401, detail="Incorrect password")
 
-@router.post("/login_code/send", status_code=202)
+@router.post("/auth_code/send", status_code=202)
 async def send_login_code(
     body: EmailCodeRequest,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
@@ -36,7 +36,7 @@ async def send_login_code(
     return {"detail": "Если аккаунт существует, код отправлен на почту"}
 
 
-@router.post("/login_code", response_model=UserLoginSchema)
+@router.post("/auth_code", response_model=UserLoginSchema)
 async def login_code(
     body: CodeAuthLogin,
     auth_service: Annotated[AuthService, Depends(get_auth_service)],
